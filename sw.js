@@ -3,8 +3,8 @@
    인터넷이 되면 늘 새 파일을 받아 쓰고(고친 앱이 바로 들어오게), 안 되면 담아 둔 것을 쓴다.
    모은 것(글·사진·영상)은 여기서 다루지 않는다: 화면이 휴대폰 저장소(store.js)에 바로 넣는다.
    하나 예외: 안드로이드에서 다른 앱의 '공유 → 건강 취미'로 받은 묶은 파일은 잠깐 맡아 두었다가 화면에 넘긴다. */
-const CACHE = 'health-collect-3', INBOX = 'share-inbox';
-const FILES = ['./', 'index.html', 'store.js', 'pack.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'health-collect-4', INBOX = 'share-inbox';
+const FILES = ['./', 'index.html', 'store.js', 'pack.js', 'heic.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

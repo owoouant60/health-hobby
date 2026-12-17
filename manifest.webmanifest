@@ -45,5 +45,11 @@
     }
    ]
   }
- }
+ },
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "https://owoouant60.github.io/health-hobby/manifest.webmanifest"
+  }
+ ]
 }

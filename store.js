@@ -46,8 +46,9 @@
 
   /* ---------- 사진·영상 ---------- */
   const MEDIA_TYPES = { '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.png':'image/png', '.gif':'image/gif', '.webp':'image/webp',
+    '.heic':'image/heic', '.heif':'image/heif',   /* JPG로 못 바꾼 HEIC 사진은 원본 그대로 */
     '.mp4':'video/mp4', '.m4v':'video/mp4', '.webm':'video/webm', '.mov':'video/quicktime' };
-  const EXT_OF = { 'image/jpeg':'.jpg', 'image/png':'.png', 'image/gif':'.gif', 'image/webp':'.webp',
+  const EXT_OF = { 'image/jpeg':'.jpg', 'image/png':'.png', 'image/gif':'.gif', 'image/webp':'.webp', 'image/heic':'.heic', 'image/heif':'.heif',
     'video/mp4':'.mp4', 'video/webm':'.webm', 'video/quicktime':'.mov' };
   const MEDIA_NAME = /^\d{8}-\d{6}-[0-9a-f]{6}(\.[a-z0-9]{3,4})$/;   /* 컴퓨터(server.py)와 같은 이름 짓기 */
   const mediaType = name => { const m = MEDIA_NAME.exec(String(name || '')); return m ? MEDIA_TYPES[m[1]] || null : null; };
