@@ -86,6 +86,7 @@ h1,h2,strong{font-weight:700}
 @keyframes pop{50%{transform:scale(1.035)}}
 @media (prefers-reduced-motion:reduce){.prog.work .pfill,.btn.main.go{animation:none}.pfill,.pbox{transition:none}}
 .say.bad{color:var(--bad)}
+#say2{white-space:pre-line;line-height:1.45}
 .say:empty{display:none}
 
 /* ---------- 적기 ---------- */
@@ -265,7 +266,7 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
         <button type="button" class="linkbtn" id="saveMade" hidden>보내기 창이 안 열리면 → 휴대폰에 저장하기</button>
       </div>
       <p class="say" id="say2" role="status"></p>
-      <p class="cue">카카오톡 '나와의 채팅', 메일, 구글 드라이브에 보내 두면 휴대폰을 잃어버려도 남아요. 휴대폰이 바로 보낼 수 없으면 '다운로드' 폴더에 저장돼요. 파일이 아주 커서 카카오톡으로 안 보내지면 그 파일을 구글 드라이브에 올려 주세요.</p>
+      <p class="cue">카카오톡 '나와의 채팅', 메일, 구글 드라이브에 보내 두면 휴대폰을 잃어버려도 남아요. 안드로이드처럼 압축 파일을 바로 보낼 수 없는 휴대폰은 '다운로드' 폴더에 저장한 뒤, 카카오톡에서 ＋ → 파일로 골라 보내요. 파일이 아주 커서 카카오톡으로 안 보내지면 그 파일을 구글 드라이브에 올려 주세요.</p>
     </section>
 
     <section class="card">
@@ -787,22 +788,26 @@ function ready(msg, strong) {
   $('saveMade').classList.toggle('strong', !!strong);
   $('saveMade').textContent = strong ? '💾 휴대폰에 저장하기' : '보내기 창이 안 열리면 → 휴대폰에 저장하기';
 }
+/* 압축 파일(.zip)을 보내기 창으로 못 보내는 휴대폰: 안드로이드(크롬이 .zip을 막는다), 한 번 막혔던 휴대폰 → 바로 저장한다 */
+const ZIPSHARE = 'health_zip_share_v1';
+const android = /Android/i.test(navigator.userAgent);
+const noZipShare = () => android || keep.get(ZIPSHARE) === 'no';
 const whereSaved = name => ios
-  ? '사파리가 \'다운로드할까요?\' 하고 물으면 \'다운로드\'를 눌러 주세요. \'파일\' 앱 → \'다운로드\' 폴더에 \'' + name + '\'(으)로 저장돼요. 카카오톡에서는 ＋ → 파일에서 골라 보내면 돼요.'
-  : '\'다운로드\' 폴더에 \'' + name + '\'(으)로 저장돼요. 카카오톡에서는 ＋ → 파일 → 다운로드에서 골라 보내면 돼요.';
-async function done(how) {   /* 보냈거나 저장했으면: 내보낸 것으로 표시하고 다시 센다 */
+  ? '사파리가 \'다운로드할까요?\' 하고 물으면 \'다운로드\'를 눌러 주세요.\n\'파일\' 앱 → \'다운로드\' 폴더에 \'' + name + '\'(으)로 저장돼요.\n보내는 방법: 카카오톡 채팅방(나와의 채팅 등) → ＋ → 파일 → 이 파일을 골라요.'
+  : '휴대폰 \'다운로드\' 폴더에 \'' + name + '\'(으)로 저장돼요. 화면 아래에 다운로드 알림이 떠요.\n보내는 방법: 카카오톡 채팅방(나와의 채팅 등) → ＋ → 파일 → \'다운로드\'에서 이 파일을 골라요.';
+async function done(how, why1) {   /* 보냈거나 저장했으면: 내보낸 것으로 표시하고 다시 센다 */
   const keys = made.keys, name = made.file.name;
   made = null;
   progress(3, 100, how === 'sent' ? '보냈어요!' : '휴대폰에 저장했어요!', 'ok');
   try { await S.markSent(keys); keep.set(LAST, S.stamp(new Date())); } catch (e) {}
   await load();
-  say2(how === 'sent' ? '' : whereSaved(name));
+  say2(how === 'sent' ? '' : (why1 ? why1 + '\n' : '') + whereSaved(name));
 }
 async function share(auto) {
   const f = made.file;
-  if (!(navigator.canShare && navigator.canShare({ files:[f] }))) {   /* 압축 파일을 바로 못 보내는 휴대폰(안드로이드 크롬 등): 저장한다 */
+  if (noZipShare() || !(navigator.canShare && navigator.canShare({ files:[f] }))) {   /* 압축 파일을 바로 못 보내는 휴대폰: 저장한다 */
     download(f);
-    return done('saved');
+    return done('saved', android ? '안드로이드는 압축 파일을 보내기 창으로 보낼 수 없어서 휴대폰에 저장했어요.' : '');
   }
   const t0 = Date.now();
   $('share').disabled = true;
@@ -826,6 +831,12 @@ async function share(auto) {
     /* 사람이 닫은 것: 창이 뜬 뒤라 조금 시간이 걸리고, 파일을 못 읽었다는 말이 없다 */
     const closed = e && e.name === 'AbortError' && Date.now() - t0 > 900 && !/read|load|file/i.test(e.message || '');
     if (closed) return ready('보내기를 그만두었어요. 다시 보내려면 위 \'📤 보내기\'를 눌러 주세요.');
+    /* 휴대폰이 압축 파일 보내기를 막은 것(크롬: 'Permission denied'): 바로 저장하고, 다음부터는 처음부터 저장한다 */
+    if (e && e.name === 'NotAllowedError' && (!auto || /permission/i.test(e.message || ''))) {
+      keep.set(ZIPSHARE, 'no');
+      download(f);
+      return done('saved', '이 휴대폰은 압축 파일을 보내기 창으로 보낼 수 없어서 휴대폰에 저장했어요. 다음부터는 바로 저장해요.');
+    }
     if (auto && e && e.name === 'NotAllowedError') return ready();   /* 묶는 사이 시간이 지나 휴대폰이 막은 것: 한 번 누르면 된다 */
     ready('보내기 창이 열리지 않았어요. 아래 \'휴대폰에 저장하기\'를 눌러 저장한 뒤 보내 주세요.', true);
     say2('이유: ' + why(e), true);
@@ -862,7 +873,7 @@ async function makeAnd() {
   drawSend();
   const ua = navigator.userActivation;
   /* 누른 지 얼마 안 됐으면 바로 보내기 창을 연다. 오래 걸렸으면 휴대폰이 막으니 한 번 더 누르게 한다 */
-  if ((ua && ua.isActive) || !(navigator.canShare && navigator.canShare({ files:[made.file] }))) await share(true);
+  if ((ua && ua.isActive) || noZipShare() || !(navigator.canShare && navigator.canShare({ files:[made.file] }))) await share(true);
   else ready();
 }
 $('share').addEventListener('click', () => makeAnd());
