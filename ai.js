@@ -11,7 +11,7 @@
 (function (G) {
   'use strict';
   /* AI 서버 주소: Cloudflare에 올린 뒤 받은 주소를 여기에 적는다. 비어 있으면 AI는 꺼져 있다 */
-  const SERVER = '';
+  const SERVER = 'https://health-hobby-aii.owoouant60.workers.dev';
   const TOKEN = 'health_ai_device_v1', TEST = 'health_ai_server_test';
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   /* 시험할 때만 다른 서버를 쓸 수 있다 */
 
