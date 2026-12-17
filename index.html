@@ -61,6 +61,30 @@ h1,h2,strong{font-weight:700}
 .btn:disabled{opacity:.5;cursor:default}
 .btn:focus-within{outline:4px solid var(--pink);outline-offset:2px}
 .say{margin:0;font-size:20px;color:#2f7d4f}
+/* 묶어서 보내기: 얼마나 됐는지 보여 주기 */
+.prog{--p:0;display:grid;gap:8px;background:#fffdf0;border:3px solid var(--ink);border-radius:var(--r1);padding:10px 12px 12px}
+.prog[hidden]{display:none}
+.psteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.psteps li{border:3px solid #b9c2cb;border-radius:var(--r2);background:#fff;color:var(--ink2);text-align:center;font-size:18px;line-height:1.15;padding:3px 4px 6px}
+.psteps li b{display:block;font-size:22px;line-height:1.2}
+.psteps li.now{border-color:var(--ink);background:var(--sun);color:var(--ink)}
+.psteps li.ok{border-color:#2f7d4f;background:#e3f5ea;color:#2f7d4f}
+.ptrack{position:relative;height:32px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+.pfill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p) * 1%);background-color:var(--sun);transition:width .25s ease-out}
+.prog.work .pfill{background-image:linear-gradient(-45deg,rgba(255,255,255,.5) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.5) 50%,rgba(255,255,255,.5) 75%,transparent 75%,transparent);background-size:28px 28px;animation:stripe .9s linear infinite}
+@keyframes stripe{from{background-position:28px 0}to{background-position:0 0}}
+.prog.ok .pfill{background-color:#8fd9a8}
+.prog.bad .pfill{background-color:#f5b7c2}
+.pbox{position:absolute;top:50%;left:calc(14px + (100% - 28px) * var(--p) / 100);transform:translate(-50%,-50%);font-size:20px;line-height:1;transition:left .25s ease-out}
+.pnum{margin:0;display:flex;align-items:baseline;gap:10px;font-size:19px;line-height:1.35}
+.pnum b{font-size:30px;flex:none;min-width:72px}
+.pfile{margin:0;font-size:17px;color:var(--ink2);overflow-wrap:anywhere}
+.pfile:empty{display:none}
+.linkbtn{appearance:none;border:0;background:none;padding:2px 0 4px;color:var(--ink);text-decoration:underline;font-size:19px;cursor:pointer;justify-self:start;text-align:left}
+.linkbtn.strong{border:3px solid var(--ink);border-radius:var(--r1);background:#fff;text-decoration:none;padding:8px 14px 10px;font-size:22px;box-shadow:3px 3px 0 var(--ink);justify-self:stretch;text-align:center}
+.btn.main.go{animation:pop 1.3s ease-in-out infinite}
+@keyframes pop{50%{transform:scale(1.035)}}
+@media (prefers-reduced-motion:reduce){.prog.work .pfill,.btn.main.go{animation:none}.pfill,.pbox{transition:none}}
 .say.bad{color:var(--bad)}
 .say:empty{display:none}
 
@@ -233,6 +257,13 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
       <p class="cue">적은 글, 사진, 영상, 고치기 전 것까지 모두 압축 파일(.zip) 하나로 묶어요. 다른 휴대폰에서 이 파일을 넣으면 적은 그대로 다시 보여요. 컴퓨터 사이트의 '가져오기'에 넣으면 컴퓨터로 옮겨져요.</p>
       <p class="box" id="now">살펴보는 중이에요…</p>
       <div class="btns"><button type="button" class="btn main" id="share">모두 묶어서 보내기</button></div>
+      <div class="prog" id="prog" hidden>
+        <ol class="psteps" aria-label="묶어서 보내는 차례"><li id="ps1"><b>①</b>꺼내기</li><li id="ps2"><b>②</b>묶기</li><li id="ps3"><b>③</b>보내기</li></ol>
+        <div class="ptrack" id="pbar" role="progressbar" aria-label="묶은 만큼" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pfill"></div><span class="pbox" id="pbox" aria-hidden="true">📦</span></div>
+        <p class="pnum" role="status"><b id="ppct">0%</b><span id="pwhat">준비하는 중이에요…</span></p>
+        <p class="pfile" id="pfile"></p>
+        <button type="button" class="linkbtn" id="saveMade" hidden>보내기 창이 안 열리면 → 휴대폰에 저장하기</button>
+      </div>
       <p class="say" id="say2" role="status"></p>
       <p class="cue">카카오톡 '나와의 채팅', 메일, 구글 드라이브에 보내 두면 휴대폰을 잃어버려도 남아요. 휴대폰이 바로 보낼 수 없으면 '다운로드' 폴더에 저장돼요. 파일이 아주 커서 카카오톡으로 안 보내지면 그 파일을 구글 드라이브에 올려 주세요.</p>
     </section>
@@ -661,9 +692,14 @@ function drawSend() {
       ' <small>(파일 크기 약 ' + size(p.bytes + JSON.stringify(p.entries).length / 2 + 4096) + ')</small>' +
       '<br><small>' + (changed ? '지난번에 묶은 뒤 새로 적거나 고친 것 ' + changed + '개' : '지난번에 묶은 뒤 바뀐 것이 없어요.') + '</small>'
     : '아직 모은 것이 없어요.';
-  $('share').disabled = !p.entries.length;
-  if (made && made.sig !== sig()) made = null;   /* 그 뒤에 새로 적거나 고쳤으면 다시 묶는다 */
-  $('share').textContent = made ? '만든 파일 보내기' : '모두 묶어서 보내기';
+  $('share').disabled = packing || !p.entries.length;
+  if (made && made.sig !== sig()) { made = null; $('prog').hidden = true; }   /* 그 뒤에 새로 적거나 고쳤으면 다시 묶는다 */
+  if (!made && !packing && changed && $('prog').classList.contains('ok')) $('prog').hidden = true;   /* 보낸 뒤 새로 적었으면 '보냈어요'는 치운다 */
+  if (!packing) {
+    $('share').textContent = made ? '📤 보내기' : '모두 묶어서 보내기';
+    $('share').classList.toggle('go', !!made);
+    $('saveMade').hidden = !made;
+  }
   let all = 0;
   MEDIA.forEach(v => { all += v; });
   const last = keep.get(LAST);
@@ -679,11 +715,13 @@ const say2 = (t, bad) => { $('say2').textContent = t; $('say2').classList.toggle
 /* 이 앱의 주소(묶은 파일 안의 안내에 적는다) */
 const HOME = location.origin + location.pathname.replace(/[^/]*$/, '');
 /* 묶은 파일 만들기: 글(json) + 사진·영상 + 읽어 보세요.txt */
-async function makeFile(p, tick) {
+async function makeFile(p, tick) {   /* tick(단계 1·2, 0~1, 하는 일) */
   const now = new Date();
   const files = [], meta = {};
-  for (const name of p.names) {
+  for (let i = 0; i < p.names.length; i++) {
+    const name = p.names[i];
     const m = await S.getMedia(name);
+    if (tick) tick(1, (i + 1) / p.names.length, '사진·영상을 꺼내는 중이에요… ' + (i + 1) + ' / ' + p.names.length);
     if (!m || !m.blob) continue;
     meta[name] = { type: m.type || S.mediaType(name), size: m.blob.size, orig: m.orig || '' };
     files.push({ name: PACK.MEDIA_DIR + name, blob: m.blob });
@@ -698,7 +736,10 @@ async function makeFile(p, tick) {
   files.unshift(
     { name: PACK.JSON_NAME, bytes: enc.encode(JSON.stringify(data)), squeeze: true },
     { name: PACK.README, bytes: enc.encode(readme(p, now).replace(/\n/g, '\r\n')), squeeze: true });
-  const blob = await PACK.zip(files, tick);
+  const nm = files.length - 2;
+  const blob = await PACK.zip(files, (i, n, d, all) => {
+    if (tick) tick(2, all ? d / all : i / n, nm > 0 ? '묶는 중이에요… 사진·영상 ' + Math.min(nm, Math.max(0, i - 2) + (i < n && i >= 2 ? 1 : 0)) + ' / ' + nm + ' (' + size(d) + ' / ' + size(all) + ')' : '글을 묶는 중이에요…');
+  });
   return new File([blob], '건강이 취미입니다 전체 ' + S.stamp(now).replace(':', '') + '.zip', { type:'application/zip' });
 }
 function readme(p, now) {
@@ -722,44 +763,115 @@ function download(f) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
 }
-async function done(msg) {   /* 내보낸 것으로 표시하고 다시 센다 */
-  const keys = made.keys;
+/* 묶는 모습: ① 꺼내기 ② 묶기 ③ 보내기 + 막대. mode: work(하는 중) / wait(누르기를 기다림) / ok(끝) / bad(안 됨) */
+function progress(step, pct, what, mode) {
+  const pr = $('prog');
+  pct = Math.max(0, Math.min(100, Math.floor(pct)));
+  pr.hidden = false;
+  pr.className = 'prog' + (mode ? ' ' + mode : '');
+  pr.style.setProperty('--p', pct);
+  $('pbar').setAttribute('aria-valuenow', pct);
+  $('ppct').textContent = pct + '%';
+  $('pwhat').textContent = what;
+  const all = mode === 'ok' && step === 3;
+  [1, 2, 3].forEach(k => { $('ps' + k).className = k < step || all ? 'ok' : k === step ? 'now' : ''; });
+  $('pbox').textContent = all ? '✅' : mode === 'bad' ? '😢' : '📦';
+}
+let packing = false, unlock = 0;
+/* 다 묶은 뒤: '보내기'를 누르기를 기다린다 */
+function ready(msg, strong) {
+  progress(3, 100, msg || '다 묶었어요! 위 \'📤 보내기\'를 눌러 주세요.', 'wait');
+  $('share').textContent = '📤 보내기';
+  $('share').classList.add('go');
+  $('saveMade').hidden = false;
+  $('saveMade').classList.toggle('strong', !!strong);
+  $('saveMade').textContent = strong ? '💾 휴대폰에 저장하기' : '보내기 창이 안 열리면 → 휴대폰에 저장하기';
+}
+const whereSaved = name => ios
+  ? '사파리가 \'다운로드할까요?\' 하고 물으면 \'다운로드\'를 눌러 주세요. \'파일\' 앱 → \'다운로드\' 폴더에 \'' + name + '\'(으)로 저장돼요. 카카오톡에서는 ＋ → 파일에서 골라 보내면 돼요.'
+  : '\'다운로드\' 폴더에 \'' + name + '\'(으)로 저장돼요. 카카오톡에서는 ＋ → 파일 → 다운로드에서 골라 보내면 돼요.';
+async function done(how) {   /* 보냈거나 저장했으면: 내보낸 것으로 표시하고 다시 센다 */
+  const keys = made.keys, name = made.file.name;
   made = null;
+  progress(3, 100, how === 'sent' ? '보냈어요!' : '휴대폰에 저장했어요!', 'ok');
   try { await S.markSent(keys); keep.set(LAST, S.stamp(new Date())); } catch (e) {}
   await load();
-  say2(msg);
+  say2(how === 'sent' ? '' : whereSaved(name));
 }
-async function share() {
+async function share(auto) {
   const f = made.file;
-  if (!(navigator.canShare && navigator.canShare({ files:[f] }))) {
+  if (!(navigator.canShare && navigator.canShare({ files:[f] }))) {   /* 압축 파일을 바로 못 보내는 휴대폰(안드로이드 크롬 등): 저장한다 */
     download(f);
-    return done('이 휴대폰은 압축 파일을 바로 보낼 수 없어서 \'다운로드\' 폴더에 저장했어요. 카카오톡에서 ＋ → 파일 → 다운로드에서 \'' + f.name + '\'을 골라 보내 주세요.');
+    return done('saved');
   }
+  const t0 = Date.now();
+  $('share').disabled = true;
+  $('share').classList.remove('go');
+  $('saveMade').classList.remove('strong');
+  $('saveMade').textContent = '보내기 창이 안 열리면 → 휴대폰에 저장하기';
+  progress(3, 100, '보내기 창을 여는 중이에요…' + (f.size > 20 * 1048576 ? ' 파일이 커서 몇 초 걸릴 수 있어요.' : ''), 'work');
+  say2('');
+  clearTimeout(unlock);
+  /* 몇 초가 지나도 아무 일이 없으면: 다시 누르거나 저장할 수 있게 */
+  unlock = setTimeout(() => { if (made) ready('보내기 창이 안 보이면 아래 \'휴대폰에 저장하기\'를 눌러 주세요.', true); $('share').disabled = false; }, 6000);
   try {
     await navigator.share({ files:[f], title:'건강 기록' });
-    await done('보냈어요.');
+    clearTimeout(unlock);
+    $('share').disabled = false;
+    await done('sent');
   } catch (e) {
-    if (e && e.name === 'AbortError') { say2('보내기를 그만두었어요. 위 단추를 다시 누르면 보낼 수 있어요.'); return; }
-    if (e && e.name === 'NotAllowedError') { say2('파일을 다 만들었어요. 위 \'만든 파일 보내기\'를 한 번 더 눌러 주세요.'); return; }
-    download(f);
-    await done('바로 보내지 못해서 \'다운로드\' 폴더에 \'' + f.name + '\'(으)로 저장했어요. 카카오톡에서 ＋ → 파일 → 다운로드에서 골라 보내 주세요.');
+    clearTimeout(unlock);
+    $('share').disabled = false;
+    if (!made) return;
+    /* 사람이 닫은 것: 창이 뜬 뒤라 조금 시간이 걸리고, 파일을 못 읽었다는 말이 없다 */
+    const closed = e && e.name === 'AbortError' && Date.now() - t0 > 900 && !/read|load|file/i.test(e.message || '');
+    if (closed) return ready('보내기를 그만두었어요. 다시 보내려면 위 \'📤 보내기\'를 눌러 주세요.');
+    if (auto && e && e.name === 'NotAllowedError') return ready();   /* 묶는 사이 시간이 지나 휴대폰이 막은 것: 한 번 누르면 된다 */
+    ready('보내기 창이 열리지 않았어요. 아래 \'휴대폰에 저장하기\'를 눌러 저장한 뒤 보내 주세요.', true);
+    say2('이유: ' + why(e), true);
   }
 }
 async function makeAnd() {
+  if (packing) return;
+  if (made && made.sig === sig()) return share(false);   /* 다 묶은 파일이 있으면 바로 보내기(누른 그때라 휴대폰이 막지 않는다) */
   const p = choose();
   if (!p.entries.length) return;
+  packing = true;
+  made = null;
   $('share').disabled = true;
+  $('share').textContent = '묶는 중이에요…';
+  $('share').classList.remove('go');
+  $('saveMade').hidden = true;
+  $('pfile').textContent = '';
+  say2('');
+  progress(1, 0, '준비하는 중이에요…', 'work');
   try {
-    if (!made || made.sig !== sig()) {
-      say2('묶는 중이에요…');
-      made = { file: await makeFile(p, (i, n) => { if (n > 3) say2('묶는 중이에요… (' + i + ' / ' + n + ')'); }), keys: p.keys, sig: sig() };
-    }
-    await share();
-  } catch (e) { made = null; say2('파일을 만들지 못했어요. 다시 눌러 보세요. (이유: ' + why(e) + ')', true); }
+    const file = await makeFile(p, (step, frac, what) => progress(step, step === 1 ? frac * 8 : 8 + frac * 90, what, 'work'));
+    made = { file, keys: p.keys, sig: sig() };
+  } catch (e) {
+    packing = false;
+    progress(2, 0, '묶지 못했어요.', 'bad');
+    say2('파일을 만들지 못했어요. 다시 눌러 보세요. (이유: ' + why(e) + ')', true);
+    $('share').disabled = false;
+    drawSend();
+    return;
+  }
+  packing = false;
   $('share').disabled = false;
+  $('pfile').textContent = '📦 ' + made.file.name + ' · ' + size(made.file.size);
   drawSend();
+  const ua = navigator.userActivation;
+  /* 누른 지 얼마 안 됐으면 바로 보내기 창을 연다. 오래 걸렸으면 휴대폰이 막으니 한 번 더 누르게 한다 */
+  if ((ua && ua.isActive) || !(navigator.canShare && navigator.canShare({ files:[made.file] }))) await share(true);
+  else ready();
 }
 $('share').addEventListener('click', () => makeAnd());
+$('saveMade').addEventListener('click', () => {
+  if (!made) return;
+  clearTimeout(unlock);
+  download(made.file);
+  done('saved');
+});
 
 /* 묶은 파일 안 '읽어 보세요.txt'에 적을 글 */
 function textOf(p, withFiles) {

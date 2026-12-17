@@ -27,9 +27,13 @@
     return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsArrayBuffer(blob); });
   }
   /* 큰 파일도 조금씩 읽어서 검사 값을 낸다(휴대폰 메모리를 아끼려고) */
-  async function crcOf(blob) {
+  async function crcOf(blob, step) {
+    const CH = 4 * 1024 * 1024;
     let crc = 0;
-    for (let o = 0; o < blob.size; o += 4 * 1024 * 1024) crc = crcAdd(crc, new Uint8Array(await bufOf(blob.slice(o, o + 4 * 1024 * 1024))));
+    for (let o = 0; o < blob.size; o += CH) {
+      crc = crcAdd(crc, new Uint8Array(await bufOf(blob.slice(o, o + CH))));
+      if (step) step(Math.min(blob.size, o + CH));
+    }
     return crc;
   }
   /* 글 줄이기(안 되는 브라우저면 그대로 넣는다) */
@@ -48,13 +52,14 @@
 
   /* ---------- 묶기 ----------
      files: [{ name, blob }] 또는 [{ name, bytes(Uint8Array), squeeze:true }]  (squeeze: 줄여서 넣기)
-     tick(i, n): 얼마나 했는지 알려 줄 곳 */
+     tick(i, n, done, all): 얼마나 했는지 알려 줄 곳(파일 i / n개, done / all 바이트) */
   async function zip(files, tick) {
     const now = new Date();
     const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
     const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
     const parts = [], central = [];
-    let off = 0;
+    const all = files.reduce((s, f) => s + (f.bytes ? f.bytes.length : f.blob.size), 0);
+    let off = 0, done = 0;
     for (let i = 0; i < files.length; i++) {
       const f = files[i], nameU = enc.encode(f.name);
       let data, method = 0, crc, usize;
@@ -63,8 +68,9 @@
         const z = f.squeeze ? await deflate(f.bytes) : null;
         if (z) { data = new Blob([z]); method = 8; } else data = new Blob([f.bytes]);
       } else {
-        data = f.blob; usize = f.blob.size; crc = await crcOf(f.blob);
+        data = f.blob; usize = f.blob.size; crc = await crcOf(f.blob, d => { if (tick) tick(i, files.length, done + d, all); });
       }
+      done += usize;
       const csize = data.size;
       if (usize > 0xFFFFFFFE || off + 30 + nameU.length + csize > 0xFFFFFFFE) throw named('모은 것이 너무 커서(4GB 넘게) 한 파일로 묶을 수 없어요.', 'TooBig');
       const h = new DataView(new ArrayBuffer(30));
@@ -80,7 +86,7 @@
       c.setUint16(28, nameU.length, true); c.setUint32(42, off, true);
       central.push(c.buffer, nameU);
       off += 30 + nameU.length + csize;
-      if (tick) tick(i + 1, files.length);
+      if (tick) tick(i + 1, files.length, done, all);
     }
     const cdSize = central.reduce((s, b) => s + b.byteLength, 0);
     const e = new DataView(new ArrayBuffer(22));
