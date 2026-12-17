@@ -5,7 +5,12 @@
    AI 이름표: entries 하나에 tags(이름표 목록)와 tagOf(이름표를 붙인 글의 표시)가 붙는다.
      글을 고치면 tagOf가 맞지 않게 되어 다시 붙인다. 이름표는 ai.js가 받아 온다.
    AI 영상 정리: entries 하나에 guides = { 유튜브 영상 번호: { at, title, sum, tags, steps:[{s,e,t,how}] } }가 붙는다.
-     그 기록에 그 영상 주소가 있을 때만 남는다. 못 한 것은 { err, at }(이 휴대폰에만, 내보내지 않는다).
+     그 기록에 그 영상 주소가 있을 때만 남는다. 못 한 것은 { err(쉬운 말), why(구글이 알려 준 말), at }(이 휴대폰에만, 내보내지 않는다).
+     자막으로 정리한 것은 src: 'script'. 그때는 시간을 모르는 장면(s: -1)도 있을 수 있다.
+   영상 그림: entries 하나에 pics = { 영상 번호: { 칸 묶음: [그림 이름 또는 ''(아직 빈 칸)] } }가 붙는다.
+     사람이 영상을 보다가 직접 캡처해서 넣는 그림. 칸 묶음 -1은 첫 장면 앞(정리한 것이 없으면 모두 여기), 0부터는 그 번째 장면 뒤.
+     영상 주소를 빼도 그림은 지우지 않는다(자료가 사라지지 않게).
+   자막: entries 하나에 scripts = { 영상 번호: 붙여 넣은 자막 글 }(AI가 영상을 못 볼 때 이 글로 정리한다).
 
    휴대폰마다 다른 점 두 가지를 피해 간다.
    1) 사진·영상을 파일(Blob) 그대로 넣지 못하는 곳이 있다(카카오톡 같은 앱 안의 브라우저 등).
@@ -139,14 +144,17 @@
     (Array.isArray(g.steps) ? g.steps : []).slice(0, 12).forEach(x => {
       if (!x || typeof x !== 'object') return;
       const s = Math.floor(Number(x.s)), t = one(x.t, 80);
+      if (t && Number(x.s) === -1) { steps.push({ s: -1, e: -1, t, how: one(x.how, 30) }); return; }   /* 시간을 모르는 장면(자막에 시간이 없을 때) */
       if (!(s >= 0 && s <= 86400) || !t) return;
       let e = Math.floor(Number(x.e));
       if (!(e > s && e <= 86400 + 600)) e = s + 20;
       steps.push({ s, e, t, how: one(x.how, 30) });
     });
     if (!steps.length) return null;
-    steps.sort((a, b) => a.s - b.s);
-    return { at: STAMP.test(String(g.at || '')) ? g.at : '', title: one(g.title, 100), sum: one(g.sum, 80), tags: tagList(g.tags), steps };
+    if (steps.every(x => x.s >= 0)) steps.sort((a, b) => a.s - b.s);
+    const out = { at: STAMP.test(String(g.at || '')) ? g.at : '', title: one(g.title, 100), sum: one(g.sum, 80), tags: tagList(g.tags), steps };
+    if (g.src === 'script') out.src = 'script';
+    return out;
   }
   /* 영상 정리 묶음 다듬기: 그 기록에 있는 영상의 것만, 못 한 것(err)은 keepErr일 때만 */
   function guideMap(v, vids, keepErr) {
@@ -155,14 +163,75 @@
     vids.forEach(id => {
       const g = v[id];
       if (!g || typeof g !== 'object') return;
-      if (g.err) { if (keepErr) out[id] = { err: one(g.err, 200), at: STAMP.test(String(g.at || '')) ? g.at : '' }; return; }
+      if (g.err) { if (keepErr) { out[id] = { err: one(g.err, 300), at: STAMP.test(String(g.at || '')) ? g.at : '' }; if (g.why) out[id].why = one(g.why, 300); } return; }
       const c = guideOne(g);
       if (c) out[id] = c;
     });
     return out;
   }
   const guideKeys = e => Object.keys(guideMap(e && e.guides, vidsOf(e), false)).sort().join(',');
-  const usedBy = list => { const s = new Set(); list.forEach(e => [e].concat(e.history || []).forEach(v => (v.files || []).forEach(f => s.add(f.file)))); return s; };
+
+  /* 영상 그림 칸 다듬기. have: 있는 사진 이름들(없으면 따지지 않는다), dropEmpty: 빈 칸은 뺀다(내보낼 때) */
+  const VID = /^[\w-]{11}$/, MAX_PICS = 60, MAX_SCRIPT = 30000;
+  const isPic = n => { const t = mediaType(n); return !!t && t.startsWith('image/'); };
+  function picMap(v, have, dropEmpty) {
+    const out = {};
+    if (!v || typeof v !== 'object') return out;
+    Object.keys(v).slice(0, 30).forEach(vid => {
+      const gv = v[vid];
+      if (!VID.test(vid) || !gv || typeof gv !== 'object') return;
+      const gs = {};
+      let n = 0;
+      Object.keys(gv).map(Number).filter(k => Number.isInteger(k) && k >= -1 && k < 100).sort((a, b) => a - b).forEach(k => {
+        const a = [];
+        (Array.isArray(gv[k]) ? gv[k] : []).forEach(x => {
+          const s = String(x == null ? '' : x);
+          if (n >= MAX_PICS) return;
+          if (!s) { if (!dropEmpty) { a.push(''); n++; } return; }
+          if (isPic(s) && (!have || have.has(s)) && !a.includes(s)) { a.push(s); n++; }
+        });
+        if (a.length) gs[k] = a;
+      });
+      if (Object.keys(gs).length) out[vid] = gs;
+    });
+    return out;
+  }
+  /* 그림 이름들(빈 칸 빼고) */
+  function picFiles(e) {
+    const out = [], p = e && e.pics;
+    if (p && typeof p === 'object') Object.keys(p).forEach(v => { const g = p[v]; if (g && typeof g === 'object') Object.keys(g).forEach(k => { if (Array.isArray(g[k])) g[k].forEach(n => { if (n) out.push(String(n)); }); }); });
+    return out;
+  }
+  /* 두 쪽 그림을 합친다: a를 그대로 두고 b에만 있는 그림을 같은 칸 묶음 끝에 붙인다(어느 쪽 그림도 잃지 않게) */
+  function picUnion(a, b) {
+    const out = JSON.parse(JSON.stringify(a || {}));
+    Object.keys(b || {}).forEach(vid => {
+      const have = new Set(picFiles({ pics: { [vid]: out[vid] || {} } }));
+      Object.keys(b[vid]).forEach(k => b[vid][k].forEach(n => {
+        if (!n || have.has(n)) return;
+        out[vid] = out[vid] || {};
+        (out[vid][k] = out[vid][k] || []).push(n);
+        have.add(n);
+      }));
+    });
+    return picMap(out, null, false);
+  }
+  /* 정리한 장면이 n개일 때, 그보다 뒤에 걸린 칸 묶음은 마지막 장면 뒤로 모은다 */
+  function picClamp(gs, n) {
+    if (!gs || !(n > 0)) return gs;
+    const out = {};
+    Object.keys(gs).map(Number).sort((a, b) => a - b).forEach(k => { const kk = k >= n ? n - 1 : k; out[kk] = (out[kk] || []).concat(gs[k]); });
+    return out;
+  }
+  const cleanScript = v => String(v == null ? '' : v).replace(/\r/g, '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, MAX_SCRIPT);
+  function scriptMap(v) {
+    const out = {};
+    if (!v || typeof v !== 'object') return out;
+    Object.keys(v).slice(0, 30).forEach(vid => { const s = VID.test(vid) ? cleanScript(v[vid]) : ''; if (s) out[vid] = s; });
+    return out;
+  }
+  /* 쓰이는 사진·영상 이름: 지금 것 + 고치기 전 것 + 영상 그림 */
+  const usedBy = list => { const s = new Set(); list.forEach(e => { [e].concat(Array.isArray(e.history) ? e.history : []).forEach(v => (Array.isArray(v && v.files) ? v.files : []).forEach(f => f && s.add(f.file))); picFiles(e).forEach(n => s.add(n)); }); return s; };
 
   /* ---------- 읽기 ---------- */
   /* 모은 것 전부와 사진·영상 이름(파일 내용은 읽지 않는다) */
@@ -294,7 +363,7 @@
   async function setGuide(id, vid, g) {
     let done = false;
     const at = stamp(new Date());
-    const val = g === null ? null : g && g.err ? { err: one(g.err, 200), at } : guideOne(Object.assign({}, g, { at }));
+    const val = g === null ? null : g && g.err ? Object.assign({ err: one(g.err, 300), at }, g.why ? { why: one(g.why, 300) } : {}) : guideOne(Object.assign({}, g, { at }));
     if (val === undefined || (g !== null && !val)) return false;
     await tx(['entries', 'unsent'], 'readwrite', t => {
       const s = t.objectStore('entries');
@@ -304,8 +373,54 @@
         const gs = Object.assign({}, e.guides && typeof e.guides === 'object' ? e.guides : {});
         if (val) gs[vid] = val; else delete gs[vid];
         if (Object.keys(gs).length) e.guides = gs; else delete e.guides;
+        /* 장면 수가 바뀌었으면 마지막 장면보다 뒤에 걸린 그림을 마지막 장면 뒤로 */
+        if (val && !val.err) { const p = picMap(e.pics, null, false); if (p[vid]) { p[vid] = picClamp(p[vid], val.steps.length); e.pics = p; } }
         s.put(e);
         if (val && !val.err) t.objectStore('unsent').put(1, 'e:' + e.id);   /* 정리한 것도 다음에 같이 내보낸다 */
+        done = true;
+      };
+    });
+    return done;
+  }
+
+  /* 영상 그림 칸 고치기. change(칸 묶음들) → 바꾼 칸 묶음들. items: 새로 넣는 그림 [{ file, name, blob }]
+     그림 파일과 칸을 한 번에 저장한다. 뺀 그림 파일은 다른 데서 안 쓰면 지운다 */
+  async function editPics(id, vid, change, items) {
+    if (!VID.test(String(vid))) return false;
+    const list = await readItems(items);
+    let done = false;
+    await writeWith(list, t => {
+      const s = t.objectStore('entries');
+      s.get(String(id)).onsuccess = ev => {
+        const e = ev.target.result;
+        if (!e) return;
+        const all = picMap(e.pics, null, false);
+        all[vid] = change(JSON.parse(JSON.stringify(all[vid] || {}))) || {};
+        const p = picMap(all, null, false);
+        if (Object.keys(p).length) e.pics = p; else delete e.pics;
+        s.put(e);
+        t.objectStore('unsent').put(1, 'e:' + e.id);
+        done = true;
+      };
+    });
+    await sweep();
+    return done;
+  }
+  /* 자막 글 넣기(빈 글이면 뺀다) */
+  async function setScript(id, vid, text) {
+    if (!VID.test(String(vid))) return false;
+    const v = cleanScript(text);
+    let done = false;
+    await tx(['entries', 'unsent'], 'readwrite', t => {
+      const s = t.objectStore('entries');
+      s.get(String(id)).onsuccess = ev => {
+        const e = ev.target.result;
+        if (!e) return;
+        const m = scriptMap(e.scripts);
+        if (v) m[vid] = v; else delete m[vid];
+        if (Object.keys(m).length) e.scripts = m; else delete e.scripts;
+        s.put(e);
+        t.objectStore('unsent').put(1, 'e:' + e.id);
         done = true;
       };
     });
@@ -340,7 +455,7 @@
     const media = d.media && typeof d.media === 'object' ? d.media : {};
     const want = usedBy(d.entries.filter(x => x && typeof x === 'object'));
     const todo = Object.keys(media).filter(n => mediaType(n) && !have.has(n) && want.has(n));
-    const got = { entries: 0, media: 0, same: 0, broken: 0 };
+    const got = { entries: 0, media: 0, same: 0, more: 0, broken: 0 };
     for (let i = 0; i < todo.length; i++) {
       const name = todo[i], v = media[name];
       let buf = null;
@@ -367,6 +482,10 @@
       /* AI 영상 정리: 그 기록에 있는 영상의 것만 옮긴다 */
       const inG = guideMap(x.guides, vidsOf(e), false);
       if (Object.keys(inG).length) e.guides = inG;
+      /* 영상 그림과 자막: 늘 두 쪽 것을 합친다(어느 쪽도 잃지 않게) */
+      const inP = picMap(x.pics, have, true), inS = scriptMap(x.scripts);
+      if (Object.keys(inP).length) e.pics = inP;
+      if (Object.keys(inS).length) e.scripts = inS;
       const old = byId.get(e.id);
       if (old) {
         const ne = e.edited || e.made, oe = old.edited || old.made;
@@ -381,12 +500,19 @@
           let more = false;
           Object.keys(inG).forEach(id => { if (ov.includes(id) && (!og[id] || og[id].err)) { og[id] = inG[id]; more = true; } });
           if (more) o = Object.assign(o || Object.assign({}, old), { guides: og });
-          if (o) { byId.set(o.id, o); puts.push(o); }
+          const oP = picMap(old.pics, null, false), uP = picUnion(oP, inP);
+          if (JSON.stringify(uP) !== JSON.stringify(oP)) o = Object.assign(o || Object.assign({}, old), { pics: uP });
+          const oS = scriptMap(old.scripts), uS = Object.assign({}, inS, oS);
+          if (Object.keys(uS).length !== Object.keys(oS).length) o = Object.assign(o || Object.assign({}, old), { scripts: uS });
+          if (o) { byId.set(o.id, o); puts.push(o); got.more++; }
           got.same++; continue;
         }
         if (!tagged(e) && old.tagOf && old.tagOf === textKey(e.text)) { e.tags = tagList(old.tags); e.tagOf = old.tagOf; }   /* 글이 같으면 붙어 있던 이름표는 남긴다 */
         const keepG = Object.assign(guideMap(old.guides, vidsOf(e), false), inG);   /* 영상이 그대로면 정리해 둔 것도 남긴다 */
         if (Object.keys(keepG).length) e.guides = keepG;
+        const uP = picUnion(inP, picMap(old.pics, null, false)), uS = Object.assign({}, scriptMap(old.scripts), inS);
+        if (Object.keys(uP).length) e.pics = uP;
+        if (Object.keys(uS).length) e.scripts = uS;
       }
       byId.set(e.id, e);
       puts.push(e);
@@ -399,5 +525,5 @@
 
   G.STORE = { MEDIA_TYPES, MAX_MEDIA, MAX_TEXT, mediaType, extOf, bufOf, newMediaName, pad, ymd, hm, stamp, usedBy,
     saveEntry, deleteEntry, getMedia, overview, markSent, restore, textKey, tagList, tagged, setTags,
-    ytId, vidsOf, guideOne, guideMap, guideKeys, setGuide };
+    ytId, vidsOf, guideOne, guideMap, guideKeys, setGuide, picMap, picFiles, editPics, scriptMap, setScript, MAX_PICS, MAX_SCRIPT };
 })(self);

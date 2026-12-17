@@ -4,6 +4,8 @@
    - 이름표: 적은 글만 보낸다 → 제미나이가 이름표를 붙여 돌려준다.
    - 영상 정리: 유튜브 영상 번호만 보낸다 → 제미나이가 영상을 보고 따라 할 장면을 차례대로 돌려준다.
      같은 영상은 서버가 기억해 둔 정리를 바로 돌려준다(again: true).
+     AI가 영상을 못 보면 사람이 붙여 넣은 자막(스크립트) 글을 같이 보낸다 → 그 글로 장면을 정리한다.
+     못 했을 때는 쉬운 말(msg)과 구글이 알려 준 말(detail)을 같이 받는다.
    - 사진·영상 파일은 보내지 않는다.
    - 이 기기를 알아보는 표시(무작위 글자)는 이 휴대폰(localStorage)에만 둔다. 묶어서 보내는 파일에도 넣지 않는다.
    실패 종류(kind): later(인터넷·바쁨 → 조금 뒤 다시), limit(오늘 쓸 만큼 다 씀 → 내일), perm(허락 문제),
@@ -68,6 +70,6 @@
     list: () => call('/admin/list'),
     set: (id, act) => call('/admin/set', { id, do: act }),
     tags: (text, known) => call('/tags', { text, known }, 60000),
-    guide: vid => call('/guide', { vid }, 300000)   /* 영상은 보는 데 몇 분 걸릴 수 있다 */
+    guide: (vid, script) => script ? call('/guide', { vid, script }, 180000) : call('/guide', { vid }, 300000)   /* 영상은 보는 데 몇 분 걸릴 수 있다 */
   };
 })(self);
