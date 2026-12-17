@@ -2,7 +2,8 @@
    entries: 모은 것(글, 사진·영상 목록, 영상 주소, 있었던 날, 고치기 전 것)
    media:   사진·영상 파일 { name, type, size, orig, blob 또는 data }
    unsent:  아직 내보내지 않은 것('e:번호')
-   지금은 모으기만 한다. 나누기(분류)는 나중에 컴퓨터에서 한다.
+   AI 이름표: entries 하나에 tags(이름표 목록)와 tagOf(이름표를 붙인 글의 표시)가 붙는다.
+     글을 고치면 tagOf가 맞지 않게 되어 다시 붙인다. 이름표는 ai.js가 받아 온다.
 
    휴대폰마다 다른 점 두 가지를 피해 간다.
    1) 사진·영상을 파일(Blob) 그대로 넣지 못하는 곳이 있다(카카오톡 같은 앱 안의 브라우저 등).
@@ -92,6 +93,20 @@
     return out.slice(0, 30);
   }
   const body = e => JSON.stringify([e.text || '', e.files || [], e.links || [], e.day || '']);
+  /* AI 이름표: 글의 표시(글이 바뀌면 달라진다)와 이름표 다듬기 */
+  function textKey(v) {
+    const s = cleanText(v);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0') + s.length.toString(16);
+  }
+  const TAGOF = /^[0-9a-f]{9,16}$/;
+  const tagList = v => {
+    const out = [];
+    (Array.isArray(v) ? v : []).forEach(t => { const s = String(t == null ? '' : t).replace(/^[#\s]+/, '').replace(/[\r\n\t<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 20); if (s && !out.includes(s)) out.push(s); });
+    return out.slice(0, 5);
+  };
+  const tagged = e => !!(e && e.tagOf && e.tagOf === textKey(e.text));
   const usedBy = list => { const s = new Set(); list.forEach(e => [e].concat(e.history || []).forEach(v => (v.files || []).forEach(f => s.add(f.file)))); return s; };
 
   /* ---------- 읽기 ---------- */
@@ -199,6 +214,24 @@
     await sweep();
   }
   const markSent = keys => tx(['unsent'], 'readwrite', t => { keys.forEach(k => t.objectStore('unsent').delete(k)); });
+  /* AI가 받아 온 이름표 넣기. 그사이 글을 고쳤으면(key가 다르면) 넣지 않고 false.
+     err: 이름표를 못 붙인 이유(그 글은 다시 보내지 않는다) */
+  async function setTags(id, tags, key, err) {
+    let done = false;
+    await tx(['entries', 'unsent'], 'readwrite', t => {
+      const s = t.objectStore('entries');
+      s.get(String(id)).onsuccess = ev => {
+        const e = ev.target.result;
+        if (!e || textKey(e.text) !== key) return;
+        e.tags = tagList(tags); e.tagOf = key;
+        if (err) e.tagErr = String(err).slice(0, 200); else delete e.tagErr;
+        s.put(e);
+        t.objectStore('unsent').put(1, 'e:' + e.id);   /* 이름표가 붙은 것도 다음에 같이 내보낸다 */
+        done = true;
+      };
+    });
+    return done;
+  }
 
   /* ---------- 내보낸 파일로 되살리기(다른 휴대폰이나 다시 깐 앱으로 옮길 때) ----------
      같은 번호가 있으면 나중에 고친 쪽을 남긴다. 되살린 것은 이미 내보낸 것으로 친다 */
@@ -250,12 +283,19 @@
         history: (Array.isArray(x.history) ? x.history : []).filter(h => h && typeof h === 'object').slice(-50)
           .map(h => ({ text: cleanText(h.text), files: fileList(h.files, have), links: linkList(h.links), day: DAY.test(String(h.day || '')) ? h.day : '', at: STAMP.test(String(h.at || '')) ? h.at : '' })) };
       if (!e.text && !e.files.length && !e.links.length) continue;
+      /* AI 이름표: 그 글에 맞는 것만 옮긴다 */
+      if (TAGOF.test(String(x.tagOf || '')) && x.tagOf === textKey(e.text)) { e.tags = tagList(x.tags); e.tagOf = x.tagOf; }
       const old = byId.get(e.id);
       if (old) {
         const ne = e.edited || e.made, oe = old.edited || old.made;
         const sameAll = body(old) === body(e) && JSON.stringify(old.history || []) === JSON.stringify(e.history);
         /* 같은 때 고친 같은 것이면: 전에 깨져서 빠진 사진·영상을 이번 파일이 채워 줄 때만 바꾼다 */
-        if (sameAll || ne < oe || (ne === oe && usedBy([e]).size <= usedBy([old]).size)) { got.same++; continue; }
+        if (sameAll || ne < oe || (ne === oe && usedBy([e]).size <= usedBy([old]).size)) {
+          /* 같은 것인데 이쪽에만 이름표가 없으면 이름표만 받는다 */
+          if (sameAll && tagged(e) && !tagged(old)) { const o = Object.assign({}, old, { tags: e.tags, tagOf: e.tagOf }); delete o.tagErr; byId.set(o.id, o); puts.push(o); }
+          got.same++; continue;
+        }
+        if (!tagged(e) && old.tagOf && old.tagOf === textKey(e.text)) { e.tags = tagList(old.tags); e.tagOf = old.tagOf; }   /* 글이 같으면 붙어 있던 이름표는 남긴다 */
       }
       byId.set(e.id, e);
       puts.push(e);
@@ -267,5 +307,5 @@
   }
 
   G.STORE = { MEDIA_TYPES, MAX_MEDIA, MAX_TEXT, mediaType, extOf, bufOf, newMediaName, pad, ymd, hm, stamp, usedBy,
-    saveEntry, deleteEntry, getMedia, overview, markSent, restore };
+    saveEntry, deleteEntry, getMedia, overview, markSent, restore, textKey, tagList, tagged, setTags };
 })(self);
