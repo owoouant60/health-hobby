@@ -2,7 +2,7 @@
    화면 파일을 휴대폰에 담아 두어 인터넷이 없어도 열리게 한다.
    인터넷이 되면 늘 새 파일을 받아 쓰고(고친 앱이 바로 들어오게), 안 되면 담아 둔 것을 쓴다.
    모은 것(글·사진·영상)은 여기서 다루지 않는다: 화면이 휴대폰 저장소(store.js)에 바로 넣는다. */
-const CACHE = 'health-collect-1';
+const CACHE = 'health-collect-2';
 const FILES = ['./', 'index.html', 'store.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

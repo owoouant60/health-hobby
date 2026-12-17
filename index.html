@@ -126,6 +126,9 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 /* 알림, 깔기 안내 */
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:25;background:var(--ink);color:#fff;border-radius:var(--r2);padding:8px 16px 10px;font-size:20px;transition:.2s;max-width:calc(100% - 24px);text-align:center;margin:0}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.inapp{margin-top:12px;background:#fff2f2;border:3px solid var(--bad);border-radius:var(--r1);padding:10px 12px 12px;display:grid;gap:8px;font-size:19px;line-height:1.4}
+.inapp p{margin:0}
+.why{margin:0;font-size:16px;color:var(--ink2);font-family:system-ui,sans-serif;font-weight:400;word-break:break-all}
 .hint-bar{position:fixed;left:10px;right:10px;bottom:12px;z-index:20;display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto;background:#fff;border:3px solid var(--ink);border-radius:var(--r2);box-shadow:3px 3px 0 var(--ink);padding:8px 8px 10px 14px;font-size:19px;line-height:1.3}
 .hint-bar p{margin:0;flex:1}
 .hint-bar button{appearance:none;border:3px solid var(--ink);border-radius:14px;background:var(--sun);min-height:42px;padding:0 12px 3px;cursor:pointer;flex:none}
@@ -146,6 +149,11 @@ html.has-hint body{padding-bottom:100px}
   </header>
 
   <!-- ========== 적기 ========== -->
+  <section class="inapp" id="inapp" hidden>
+    <p id="inappText"></p>
+    <div class="btns"><a class="btn small" id="inappGo" href="#" hidden>크롬이나 사파리로 열기</a></div>
+  </section>
+
   <main id="v-write">
     <section class="card">
       <h2 id="formTitle">있었던 일을 적어 두세요</h2>
@@ -254,6 +262,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', 
 const DRAFT = 'health_collect_draft_v1', LAST = 'health_collect_last_sent_v1', HINT = 'health_install_hint_v1';
 const keep = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+/* 실패한 이유(휴대폰이 알려 준 그대로). 이 글을 알려 주면 고칠 수 있다 */
+/* 파일 내용 읽기(store.js가 옛것이어도 되게 여기에도 둔다) */
+const bufOf = S.bufOf || (b => b.arrayBuffer ? b.arrayBuffer() : new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsArrayBuffer(b); }));
+const why = e => e ? [e.name && e.name !== 'Error' ? e.name : '', e.message || String(e)].filter(Boolean).join(': ').slice(0, 200) : '';
 const size = n => n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + 'KB' : n < 1073741824 ? (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + 'MB' : (n / 1073741824).toFixed(1) + 'GB';
 const WEEK = '일월화수목금토';
 function dayText(day) {
@@ -283,7 +295,7 @@ async function load() {
     MEDIA = ov.media; UNSENT = ov.unsent; loaded = true;
     URLS.forEach((u, n) => { if (!MEDIA.has(n)) { URL.revokeObjectURL(u); URLS.delete(n); } });
   } catch (e) {
-    $('countLine').textContent = '모은 것을 읽지 못했어요. 앱을 닫았다가 다시 열어 보세요.';
+    $('countLine').innerHTML = '모은 것을 읽지 못했어요. 앱을 닫았다가 다시 열어 보세요.<br><span class="why">이유: ' + esc(why(e)) + '</span>';
     return;
   }
   $('tabCount').textContent = ENTRIES.length ? ENTRIES.length : '';
@@ -310,7 +322,7 @@ const cur = () => editing || fresh;
   try { const d = JSON.parse(keep.get(DRAFT) || 'null'); if (d) { fresh.text = d.text || ''; fresh.link = d.link || ''; fresh.linkOn = !!fresh.link; } } catch (e) {}
 })();
 const keepDraft = () => { if (!editing) { if (fresh.text || fresh.link) keep.set(DRAFT, JSON.stringify({ text: fresh.text, link: fresh.link })); else keep.del(DRAFT); } };
-const say = (t, bad) => { $('say').textContent = t; $('say').classList.toggle('bad', !!bad); };
+const say = (t, bad) => { $('say').textContent = t; $('say').classList.toggle('bad', !!bad); if (bad && t) $('toast').classList.remove('on'); };
 const itemName = s => s.kept ? s.kept.name : s.name;
 
 function ytOf(u) {   /* 유튜브 주소면 영상 번호와 시작 시간(초) */
@@ -384,6 +396,7 @@ async function pick(files, kind) {
     if (!ext || !S.MEDIA_TYPES[ext].startsWith(isImg ? 'image/' : 'video/')) { bad.push(file.name + ': ' + (isImg ? '사진' : '영상') + ' 파일이 아니에요 (영상: mp4·mov·webm)'); continue; }
     if (file.size > S.MAX_MEDIA) { bad.push(file.name + ': 너무 커요 (100MB까지. 긴 영상은 영상 주소로 넣어 주세요)'); continue; }
     if (f.photos.length + f.videos.length >= 30) { bad.push('사진·영상은 한 번에 30개까지 넣을 수 있어요'); break; }
+    try { if (!file.size) throw 0; await bufOf(file.slice(0, 16)); } catch (e) { bad.push(file.name + ': 파일을 읽지 못했어요. 휴대폰에 내려받은 뒤 다시 골라 주세요'); continue; }
     (isImg ? f.photos : f.videos).push({ blob: file, name: file.name || (isImg ? '사진' : '영상') + ext, ext, url: URL.createObjectURL(file) });
   }
   drawItems();
@@ -423,7 +436,9 @@ $('save').addEventListener('click', async () => {
       setTimeout(() => { const el = document.querySelector('.en[data-id="' + e.id + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }, 50);
     } else { toast('모아 뒀어요. 지금까지 ' + ENTRIES.length + '개 모았어요.'); window.scrollTo(0, 0); }
   } catch (err) {
-    say(err && err.message === '적은 것이 없어요' ? '적은 것이 없어요.' : '저장하지 못했어요. 휴대폰 저장 공간이 모자라지 않은지 보고 다시 눌러 보세요.', true);
+    say(!err ? '저장하지 못했어요.' : err.name === 'Empty' ? '적은 것이 없어요.' : err.name === 'ReadError' ? err.message
+      : err.name === 'QuotaExceededError' ? '휴대폰 저장 공간이 모자라서 저장하지 못했어요. 공간을 비우거나 큰 영상을 빼고 다시 눌러 보세요.'
+      : '저장하지 못했어요. 다시 눌러 보세요. 그래도 안 되면 아래 이유를 알려 주세요. (이유: ' + why(err) + ')', true);
   }
   busy = false; $('save').disabled = false;
 });
@@ -490,10 +505,16 @@ function drawList() {
   $('empty').innerHTML = !loaded ? '살펴보는 중이에요…' : ENTRIES.length ? '\'' + esc(q) + '\'이(가) 들어간 것이 없어요.' : '아직 모은 것이 없어요.<br><a href="#write">적기</a>에서 적어 보세요.';
   fillMedia($('entries'));
 }
+async function setMedia(el) {
+  const u = await urlOf(el.dataset.media);
+  if (u) el.src = u;
+}
+const near = 'IntersectionObserver' in window ? new IntersectionObserver(list => list.forEach(x => {
+  if (x.isIntersecting) { near.unobserve(x.target); setMedia(x.target); }
+}), { rootMargin: '600px 0px' }) : null;
 async function fillMedia(root) {
   for (const el of root.querySelectorAll('[data-media]:not([src])')) {
-    const u = await urlOf(el.dataset.media);
-    if (u) el.src = u;
+    if (near) near.observe(el); else await setMedia(el);
   }
 }
 $('find').addEventListener('input', drawList);
@@ -522,7 +543,7 @@ $('entries').addEventListener('click', async e => {
       asking = null;
       await load();
       toast('지웠어요.');
-    } catch (err) { t.disabled = false; toast('지우지 못했어요. 다시 눌러 보세요.'); }
+    } catch (err) { t.disabled = false; toast('지우지 못했어요. 다시 눌러 보세요. (이유: ' + why(err) + ')'); }
   }
 });
 
@@ -597,7 +618,7 @@ async function makeFile(p) {
     parts.push((first ? '' : ',') + JSON.stringify(name) + ':"');
     first = false;
     for (let o = 0; o < m.blob.size; o += CH) {
-      const buf = new Uint8Array(await m.blob.slice(o, o + CH).arrayBuffer());
+      const buf = new Uint8Array(await bufOf(m.blob.slice(o, o + CH)));
       let s = '';
       for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
       parts.push(new Blob([btoa(s)]));
@@ -650,7 +671,7 @@ async function makeAnd(saveOnly) {
     made = { file: await makeFile(p), keys: p.keys };
     if (saveOnly) { download(made.file); await done('파일로 저장했어요. 휴대폰의 \'다운로드\' 폴더에 있어요.'); }
     else await share();
-  } catch (e) { made = null; say2('파일을 만들지 못했어요. 다시 눌러 보세요.', true); }
+  } catch (e) { made = null; say2('파일을 만들지 못했어요. 다시 눌러 보세요. (이유: ' + why(e) + ')', true); }
   bs.forEach(b => b.disabled = false);
   drawSend();
 }
@@ -703,6 +724,20 @@ $('restore').addEventListener('change', async ev => {
 });
 
 /* ==================== 앱으로 깔기, 일꾼 ==================== */
+/* 카카오톡 같은 앱 안의 브라우저: 거기에 적은 것은 그 앱 안에만 남고, 앱으로 깔 수도 없다 */
+const INAPP = /KAKAOTALK/i.test(navigator.userAgent) ? '카카오톡' : /NAVER\(inapp|NAVER\//i.test(navigator.userAgent) ? '네이버' :
+  /Instagram/i.test(navigator.userAgent) ? '인스타그램' : /FBAN|FBAV/i.test(navigator.userAgent) ? '페이스북' : /\bLine\//i.test(navigator.userAgent) ? '라인' :
+  /DaumApps/i.test(navigator.userAgent) ? '다음' : /; wv\)/.test(navigator.userAgent) ? '앱' : '';
+if (INAPP) {
+  $('inapp').hidden = false;
+  $('inappText').textContent = INAPP + ' 안에서 열렸어요. 여기서 적은 것은 ' + INAPP + ' 안에만 남고, 앱으로 깔 수도 없어요. '
+    + (INAPP === '카카오톡' ? '아래 단추를 누르거나, ' : '') + '오른쪽 위나 아래의 메뉴(⋮ 또는 …)에서 \'다른 브라우저로 열기\'를 눌러 크롬이나 사파리로 열어 주세요.';
+  if (INAPP === '카카오톡') {
+    const go = $('inappGo');
+    go.hidden = false;
+    go.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]);
+  }
+}
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let prompt0 = null;
@@ -724,7 +759,7 @@ function bar(text, act) {
   document.documentElement.classList.add('has-hint');
 }
 const installNow = () => { if (prompt0) { prompt0.prompt(); prompt0 = null; $('installBox').hidden = true; } };
-if (!installed) {
+if (!installed && !INAPP) {
   $('install').hidden = false;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt0 = e; $('installBox').hidden = false; bar('홈 화면에 깔면 앱처럼 열 수 있어요.', installNow); });
   window.addEventListener('appinstalled', () => { $('install').hidden = true; const b = document.querySelector('.hint-bar'); if (b) b.remove(); });

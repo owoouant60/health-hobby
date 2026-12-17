@@ -1,8 +1,14 @@
 /* 건강이 취미입니다. 모으기 앱: 휴대폰 안의 저장소(IndexedDB)
    entries: 모은 것(글, 사진·영상 목록, 영상 주소, 있었던 날, 고치기 전 것)
-   media:   사진·영상 파일
+   media:   사진·영상 파일 { name, type, size, orig, blob 또는 data }
    unsent:  아직 내보내지 않은 것('e:번호')
-   지금은 모으기만 한다. 나누기(분류)는 나중에 컴퓨터에서 한다. */
+   지금은 모으기만 한다. 나누기(분류)는 나중에 컴퓨터에서 한다.
+
+   휴대폰마다 다른 점 두 가지를 피해 간다.
+   1) 사진·영상을 파일(Blob) 그대로 넣지 못하는 곳이 있다(카카오톡 같은 앱 안의 브라우저 등).
+      그래서 먼저 파일로 넣어 보고, 안 되면 바이트(ArrayBuffer) 그대로 넣는다.
+   2) 저장소 일 중간에 다른 기다림(await)을 끼우면 일이 닫혀 버리는 브라우저가 있다.
+      그래서 한 번의 일(transaction) 안에서는 기다리지 않고, 읽기와 쓰기를 나눠서 한다. */
 (function (G) {
   'use strict';
 
@@ -10,27 +16,31 @@
   let dbp = null;
   function db() {
     return dbp || (dbp = new Promise((ok, no) => {
-      const r = indexedDB.open('health-collect', 1);
-      r.onupgradeneeded = () => {
+      let r;
+      try { r = indexedDB.open('health-collect', 2); } catch (e) { dbp = null; no(e); return; }
+      r.onupgradeneeded = ev => {
         const d = r.result;
-        d.createObjectStore('entries', { keyPath: 'id' });
-        d.createObjectStore('media', { keyPath: 'name' });
-        d.createObjectStore('unsent');
+        if (ev.oldVersion < 1) {
+          d.createObjectStore('entries', { keyPath: 'id' });
+          d.createObjectStore('media', { keyPath: 'name' });
+          d.createObjectStore('unsent');
+        }
+        /* 2판: 사진·영상 크기만 따로 셀 수 있게(파일 내용을 읽지 않고) */
+        const m = r.transaction.objectStore('media');
+        if (!m.indexNames.contains('size')) m.createIndex('size', 'size');
       };
       r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); dbp = null; }; ok(d); };
       r.onerror = () => { dbp = null; no(r.error); };
     }));
   }
-  const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-  /* 한 번에 처리하는 일. fn 안에서는 저장소 일만 기다린다(다른 기다림이 끼면 중간에 닫힌다) */
+  /* 한 번의 일. fn은 요청만 내고 기다리지 않는다. fn이 돌려준 것(결과를 담을 상자)을 일이 끝나면 돌려준다 */
   function tx(names, mode, fn) {
     return db().then(d => new Promise((ok, no) => {
-      const t = d.transaction(names, mode);
-      let out, bad = null;
-      const fail = e => { bad = e; try { t.abort(); } catch (x) {} };
-      try { Promise.resolve(fn(t)).then(v => { out = v; }, fail); } catch (e) { fail(e); }
-      t.oncomplete = () => bad ? no(bad) : ok(out);
-      t.onabort = () => no(bad || t.error || new Error('저장하지 못했어요'));
+      let t, out;
+      try { t = d.transaction(names, mode); } catch (e) { no(e); return; }
+      t.oncomplete = () => ok(out);
+      t.onabort = () => no(t.error || new Error('저장소 일이 멈췄어요'));
+      try { out = fn(t); } catch (e) { try { t.abort(); } catch (x) {} no(e); }
     }));
   }
 
@@ -48,6 +58,12 @@
     if (MEDIA_TYPES[e]) return e === '.jpeg' ? '.jpg' : e;
     return EXT_OF[(file.type || '').toLowerCase()] || '';
   }
+  /* 파일 내용을 바이트로 읽는다(오래된 브라우저도 되게) */
+  function bufOf(blob) {
+    if (blob.arrayBuffer) return blob.arrayBuffer();
+    return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsArrayBuffer(blob); });
+  }
+  const named = (msg, name) => { const e = new Error(msg); e.name = name; return e; };
 
   /* ---------- 날짜와 번호 ---------- */
   const pad = n => String(n).padStart(2, '0');
@@ -77,111 +93,157 @@
   const body = e => JSON.stringify([e.text || '', e.files || [], e.links || [], e.day || '']);
   const usedBy = list => { const s = new Set(); list.forEach(e => [e].concat(e.history || []).forEach(v => (v.files || []).forEach(f => s.add(f.file)))); return s; };
 
-  /* 아무 글에도 쓰이지 않는 사진·영상을 지운다(같은 tx 안에서) */
-  async function sweep(t) {
-    const used = usedBy(await req(t.objectStore('entries').getAll()));
-    const names = await req(t.objectStore('media').getAllKeys());
-    names.forEach(n => { if (!used.has(n)) t.objectStore('media').delete(n); });
+  /* ---------- 읽기 ---------- */
+  /* 모은 것 전부와 사진·영상 이름(파일 내용은 읽지 않는다) */
+  function snapshot() {
+    return tx(['entries', 'media'], 'readonly', t => {
+      const box = { entries: [], names: [] };
+      t.objectStore('entries').getAll().onsuccess = e => { box.entries = e.target.result || []; };
+      t.objectStore('media').getAllKeys().onsuccess = e => { box.names = e.target.result || []; };
+      return box;
+    });
+  }
+  /* 저장된 것 전체: { entries, media: Map(이름 → 크기), unsent: Set } */
+  function overview() {
+    return tx(['entries', 'media', 'unsent'], 'readonly', t => {
+      const box = { entries: [], media: new Map(), unsent: new Set() };
+      t.objectStore('entries').getAll().onsuccess = e => { box.entries = e.target.result || []; };
+      const c = t.objectStore('media').index('size').openKeyCursor();
+      c.onsuccess = () => { const x = c.result; if (x) { box.media.set(x.primaryKey, x.key); x.continue(); } };
+      t.objectStore('unsent').getAllKeys().onsuccess = e => { box.unsent = new Set(e.target.result || []); };
+      return box;
+    });
+  }
+  /* 사진·영상 하나: 어떻게 넣었든 Blob으로 돌려준다 */
+  function getMedia(name) {
+    return tx(['media'], 'readonly', t => {
+      const box = {};
+      t.objectStore('media').get(String(name)).onsuccess = e => { box.m = e.target.result; };
+      return box;
+    }).then(({ m }) => {
+      if (!m) return null;
+      const blob = m.blob || (m.data ? new Blob([m.data], { type: m.type || '' }) : null);
+      return { name: m.name, type: m.type, size: m.size, orig: m.orig, blob };
+    });
+  }
+
+  /* ---------- 쓰기 ---------- */
+  const STORES = ['entries', 'media', 'unsent'];
+  /* 새 사진·영상과 다른 쓰기를 한 번에 한다. 파일 그대로(Blob) 넣다가 안 되면 바이트 그대로 넣는다 */
+  async function writeWith(list, more) {
+    const put = asBlob => tx(STORES, 'readwrite', t => {
+      const M = t.objectStore('media');
+      list.forEach(m => M.put(asBlob
+        ? { name: m.name, type: m.type, size: m.buf.byteLength, orig: m.orig, blob: new Blob([m.buf], { type: m.type }) }
+        : { name: m.name, type: m.type, size: m.buf.byteLength, orig: m.orig, data: m.buf }));
+      more(t);
+    });
+    if (!list.length) return put(true);
+    try { return await put(true); }
+    catch (e) {
+      try { return await put(false); }
+      catch (e2) { throw e2 && e2.name === 'QuotaExceededError' ? e2 : (e || e2); }
+    }
+  }
+  /* 아무 글에도 쓰이지 않는 사진·영상을 지운다 */
+  function sweep() {
+    return tx(['entries', 'media'], 'readwrite', t => {
+      const a = t.objectStore('entries').getAll(), b = t.objectStore('media').getAllKeys();
+      b.onsuccess = () => {
+        const used = usedBy(a.result || []);
+        (b.result || []).forEach(n => { if (!used.has(n)) t.objectStore('media').delete(n); });
+      };
+    }).catch(() => {});
+  }
+  /* 새로 넣는 파일을 미리 읽어 둔다(저장소 일 안에서는 기다릴 수 없어서) */
+  async function readItems(items) {
+    const out = [];
+    for (const it of items || []) {
+      if (!it.blob) continue;
+      let buf;
+      try { buf = await bufOf(it.blob); }
+      catch (e) { throw named((cleanName(it.name) || '파일') + '을(를) 읽지 못했어요. 다시 골라 주세요.', 'ReadError'); }
+      out.push({ name: it.file, type: mediaType(it.file) || it.blob.type || '', buf, orig: cleanName(it.name) });
+    }
+    return out;
   }
 
   /* ---------- 모으기 ----------
      d: { id(고칠 때), day, text, links, items: [{file, name, kind, blob?}] } — blob이 있는 것은 새로 넣는 파일 */
-  function saveEntry(d) {
+  async function saveEntry(d) {
     const now = new Date();
-    return tx(['entries', 'media', 'unsent'], 'readwrite', async t => {
-      const E = t.objectStore('entries'), M = t.objectStore('media');
-      const have = new Set(await req(M.getAllKeys()));
-      for (const it of d.items || []) {
-        if (!it.blob) continue;
-        M.put({ name: it.file, blob: it.blob, type: MEDIA_TYPES[(/\.[a-z0-9]+$/.exec(it.file) || [''])[0]] || it.blob.type, size: it.blob.size, orig: cleanName(it.name) });
-        have.add(it.file);
-      }
-      const e = { day: DAY.test(d.day || '') ? d.day : ymd(now), text: cleanText(d.text),
-        files: fileList(d.items, have), links: linkList(d.links) };
-      if (!e.text && !e.files.length && !e.links.length) throw new Error('적은 것이 없어요');
-      const old = d.id ? await req(E.get(d.id)) : null;
-      let out;
-      if (old) {
-        if (body(old) === body(e)) return old;
-        const hist = (old.history || []).concat([{ text: old.text, files: old.files, links: old.links, day: old.day, at: old.edited || old.made }]);
-        out = Object.assign({}, old, e, { edited: stamp(now), history: hist.slice(-50) });
-      } else {
-        if (d.id) throw new Error('고치려던 것을 찾지 못했어요');
-        out = Object.assign({ id: digits(now) + '-' + hex(3), made: stamp(now), edited: '', history: [] }, e);
-      }
-      E.put(out);
-      t.objectStore('unsent').put(1, 'e:' + out.id);
-      await sweep(t);
-      return out;
-    });
+    const snap = await snapshot();
+    const list = await readItems(d.items);
+    const have = new Set(snap.names);
+    list.forEach(m => have.add(m.name));
+    const e = { day: DAY.test(d.day || '') ? d.day : ymd(now), text: cleanText(d.text),
+      files: fileList(d.items, have), links: linkList(d.links) };
+    if (!e.text && !e.files.length && !e.links.length) throw named('적은 것이 없어요', 'Empty');
+    const old = d.id ? snap.entries.find(x => x.id === d.id) : null;
+    let out;
+    if (old) {
+      if (body(old) === body(e)) return old;
+      const hist = (old.history || []).concat([{ text: old.text, files: old.files, links: old.links, day: old.day, at: old.edited || old.made }]);
+      out = Object.assign({}, old, e, { edited: stamp(now), history: hist.slice(-50) });
+    } else {
+      if (d.id) throw named('고치려던 것을 찾지 못했어요', 'NotFound');
+      out = Object.assign({ id: digits(now) + '-' + hex(3), made: stamp(now), edited: '', history: [] }, e);
+    }
+    await writeWith(list, t => { t.objectStore('entries').put(out); t.objectStore('unsent').put(1, 'e:' + out.id); });
+    await sweep();
+    return out;
   }
-  function deleteEntry(id) {
-    return tx(['entries', 'media', 'unsent'], 'readwrite', async t => {
-      t.objectStore('entries').delete(String(id));
-      t.objectStore('unsent').delete('e:' + id);
-      await sweep(t);
-    });
-  }
-  const getMedia = name => tx(['media'], 'readonly', t => req(t.objectStore('media').get(String(name))));
-
-  /* 저장된 것 전체: { entries, media: Map(이름 → 크기), unsent: Set } */
-  function overview() {
-    return tx(['entries', 'media', 'unsent'], 'readonly', async t => {
-      const entries = await req(t.objectStore('entries').getAll());
-      const media = new Map();
-      await new Promise((ok, no) => {   /* 파일 내용은 읽지 않고 크기만 센다 */
-        const c = t.objectStore('media').openCursor();
-        c.onsuccess = () => { const x = c.result; if (!x) return ok(); media.set(x.value.name, x.value.size || (x.value.blob && x.value.blob.size) || 0); x.continue(); };
-        c.onerror = () => no(c.error);
-      });
-      const unsent = new Set(await req(t.objectStore('unsent').getAllKeys()));
-      return { entries, media, unsent };
-    });
+  async function deleteEntry(id) {
+    await tx(['entries', 'unsent'], 'readwrite', t => { t.objectStore('entries').delete(String(id)); t.objectStore('unsent').delete('e:' + id); });
+    await sweep();
   }
   const markSent = keys => tx(['unsent'], 'readwrite', t => { keys.forEach(k => t.objectStore('unsent').delete(k)); });
 
   /* ---------- 내보낸 파일로 되살리기(다른 휴대폰이나 다시 깐 앱으로 옮길 때) ----------
      같은 번호가 있으면 나중에 고친 쪽을 남긴다. 되살린 것은 이미 내보낸 것으로 친다 */
-  function b64Blob(s, type) {
+  function b64Buf(s) {
     const parts = [], CH = 4 * 1024 * 1024;   /* 4의 배수로 잘라야 글자를 맞게 되돌린다 */
+    let total = 0;
     for (let o = 0; o < s.length; o += CH) {
       const bin = atob(s.slice(o, o + CH)), u = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      parts.push(u);
+      parts.push(u); total += u.length;
     }
-    return new Blob(parts, { type });
+    const all = new Uint8Array(total);
+    let at = 0;
+    parts.forEach(u => { all.set(u, at); at += u.length; });
+    return all.buffer;
   }
   async function restore(d) {
-    if (!d || typeof d !== 'object' || d.app !== '건강이 취미입니다' || !Array.isArray(d.entries)) throw new Error('이 앱의 \'내보내기\'로 만든 파일이 아니에요');
+    if (!d || typeof d !== 'object' || d.app !== '건강이 취미입니다' || !Array.isArray(d.entries)) throw named('이 앱의 \'내보내기\'로 만든 파일이 아니에요', 'NotOurs');
+    const snap = await snapshot();
+    const have = new Set(snap.names), list = [];
     const media = d.media && typeof d.media === 'object' ? d.media : {};
-    const blobs = [];
     for (const name of Object.keys(media)) {
       const type = mediaType(name);
-      if (!type || typeof media[name] !== 'string') continue;
-      try { blobs.push({ name, blob: b64Blob(media[name], type), type }); } catch (e) {}
+      if (!type || have.has(name) || typeof media[name] !== 'string') continue;
+      try { list.push({ name, type, buf: b64Buf(media[name]), orig: '' }); have.add(name); } catch (e) {}
     }
-    const got = { entries: 0, media: 0, same: 0 };
-    await tx(['entries', 'media'], 'readwrite', async t => {
-      const E = t.objectStore('entries'), M = t.objectStore('media');
-      const have = new Set(await req(M.getAllKeys()));
-      blobs.forEach(b => { if (!have.has(b.name)) { M.put({ name: b.name, blob: b.blob, type: b.type, size: b.blob.size, orig: '' }); have.add(b.name); got.media++; } });
-      for (const x of d.entries) {
-        if (!x || !ID.test(String(x.id || '')) || !STAMP.test(String(x.made || ''))) continue;
-        const e = { id: x.id, made: x.made, edited: STAMP.test(String(x.edited || '')) ? x.edited : '', day: DAY.test(String(x.day || '')) ? x.day : x.made.slice(0, 10),
-          text: cleanText(x.text), files: fileList(x.files, have), links: linkList(x.links),
-          history: (Array.isArray(x.history) ? x.history : []).filter(h => h && typeof h === 'object').slice(-50)
-            .map(h => ({ text: cleanText(h.text), files: fileList(h.files, have), links: linkList(h.links), day: DAY.test(String(h.day || '')) ? h.day : '', at: STAMP.test(String(h.at || '')) ? h.at : '' })) };
-        if (!e.text && !e.files.length && !e.links.length) continue;
-        const old = await req(E.get(e.id));
-        if (old && (body(old) === body(e) || (e.edited || e.made) <= (old.edited || old.made))) { got.same++; continue; }
-        E.put(e);
-        got.entries++;
-      }
-      await sweep(t);
-    });
+    const byId = new Map(snap.entries.map(e => [e.id, e])), puts = [];
+    const got = { entries: 0, media: list.length, same: 0 };
+    for (const x of d.entries) {
+      if (!x || !ID.test(String(x.id || '')) || !STAMP.test(String(x.made || ''))) continue;
+      const e = { id: x.id, made: x.made, edited: STAMP.test(String(x.edited || '')) ? x.edited : '', day: DAY.test(String(x.day || '')) ? x.day : x.made.slice(0, 10),
+        text: cleanText(x.text), files: fileList(x.files, have), links: linkList(x.links),
+        history: (Array.isArray(x.history) ? x.history : []).filter(h => h && typeof h === 'object').slice(-50)
+          .map(h => ({ text: cleanText(h.text), files: fileList(h.files, have), links: linkList(h.links), day: DAY.test(String(h.day || '')) ? h.day : '', at: STAMP.test(String(h.at || '')) ? h.at : '' })) };
+      if (!e.text && !e.files.length && !e.links.length) continue;
+      const old = byId.get(e.id);
+      if (old && (body(old) === body(e) || (e.edited || e.made) <= (old.edited || old.made))) { got.same++; continue; }
+      byId.set(e.id, e);
+      puts.push(e);
+      got.entries++;
+    }
+    if (puts.length || list.length) await writeWith(list, t => { puts.forEach(e => t.objectStore('entries').put(e)); });
+    await sweep();
     return got;
   }
 
-  G.STORE = { MEDIA_TYPES, MAX_MEDIA, MAX_TEXT, mediaType, extOf, newMediaName, pad, ymd, hm, stamp, usedBy,
+  G.STORE = { MEDIA_TYPES, MAX_MEDIA, MAX_TEXT, mediaType, extOf, bufOf, newMediaName, pad, ymd, hm, stamp, usedBy,
     saveEntry, deleteEntry, getMedia, overview, markSent, restore };
 })(self);
