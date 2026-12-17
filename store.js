@@ -214,18 +214,34 @@
     parts.forEach(u => { all.set(u, at); at += u.length; });
     return all.buffer;
   }
-  async function restore(d) {
+  /* d: 내보낸 파일의 내용
+       v3(묶은 파일 .zip): d.media = { 이름: { type, size, orig } }, 파일 내용은 opt.read(이름) → ArrayBuffer
+       v2(예전 .txt):      d.media = { 이름: base64 글자 }
+     사진·영상은 하나씩 넣는다(큰 영상이 많아도 휴대폰 메모리가 버티게). 글은 마지막에 한 번에 넣는다.
+     opt.tick(i, n): 얼마나 했는지 */
+  async function restore(d, opt) {
+    opt = opt || {};
     if (!d || typeof d !== 'object' || d.app !== '건강이 취미입니다' || !Array.isArray(d.entries)) throw named('이 앱의 \'내보내기\'로 만든 파일이 아니에요', 'NotOurs');
     const snap = await snapshot();
-    const have = new Set(snap.names), list = [];
+    const have = new Set(snap.names);
     const media = d.media && typeof d.media === 'object' ? d.media : {};
-    for (const name of Object.keys(media)) {
-      const type = mediaType(name);
-      if (!type || have.has(name) || typeof media[name] !== 'string') continue;
-      try { list.push({ name, type, buf: b64Buf(media[name]), orig: '' }); have.add(name); } catch (e) {}
+    const want = usedBy(d.entries.filter(x => x && typeof x === 'object'));
+    const todo = Object.keys(media).filter(n => mediaType(n) && !have.has(n) && want.has(n));
+    const got = { entries: 0, media: 0, same: 0, broken: 0 };
+    for (let i = 0; i < todo.length; i++) {
+      const name = todo[i], v = media[name];
+      let buf = null;
+      try {
+        if (typeof v === 'string') buf = b64Buf(v);
+        else if (opt.read) buf = await opt.read(name);
+      } catch (e) { if (e && e.name === 'NoInflate') throw e; buf = null; }
+      if (!buf) { got.broken++; continue; }
+      await writeWith([{ name, type: mediaType(name), buf, orig: cleanName(v && v.orig) }], () => {});
+      have.add(name);
+      got.media++;
+      if (opt.tick) opt.tick(i + 1, todo.length);
     }
     const byId = new Map(snap.entries.map(e => [e.id, e])), puts = [];
-    const got = { entries: 0, media: list.length, same: 0 };
     for (const x of d.entries) {
       if (!x || !ID.test(String(x.id || '')) || !STAMP.test(String(x.made || ''))) continue;
       const e = { id: x.id, made: x.made, edited: STAMP.test(String(x.edited || '')) ? x.edited : '', day: DAY.test(String(x.day || '')) ? x.day : x.made.slice(0, 10),
@@ -234,12 +250,17 @@
           .map(h => ({ text: cleanText(h.text), files: fileList(h.files, have), links: linkList(h.links), day: DAY.test(String(h.day || '')) ? h.day : '', at: STAMP.test(String(h.at || '')) ? h.at : '' })) };
       if (!e.text && !e.files.length && !e.links.length) continue;
       const old = byId.get(e.id);
-      if (old && (body(old) === body(e) || (e.edited || e.made) <= (old.edited || old.made))) { got.same++; continue; }
+      if (old) {
+        const ne = e.edited || e.made, oe = old.edited || old.made;
+        const sameAll = body(old) === body(e) && JSON.stringify(old.history || []) === JSON.stringify(e.history);
+        /* 같은 때 고친 같은 것이면: 전에 깨져서 빠진 사진·영상을 이번 파일이 채워 줄 때만 바꾼다 */
+        if (sameAll || ne < oe || (ne === oe && usedBy([e]).size <= usedBy([old]).size)) { got.same++; continue; }
+      }
       byId.set(e.id, e);
       puts.push(e);
       got.entries++;
     }
-    if (puts.length || list.length) await writeWith(list, t => { puts.forEach(e => t.objectStore('entries').put(e)); });
+    if (puts.length) await tx(['entries'], 'readwrite', t => { puts.forEach(e => t.objectStore('entries').put(e)); });
     await sweep();
     return got;
   }

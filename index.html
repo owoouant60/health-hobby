@@ -126,6 +126,8 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 /* 알림, 깔기 안내 */
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:25;background:var(--ink);color:#fff;border-radius:var(--r2);padding:8px 16px 10px;font-size:20px;transition:.2s;max-width:calc(100% - 24px);text-align:center;margin:0}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.inbox{margin:4px 0 8px;background:#fff8d6;border:3px solid var(--ink);border-radius:var(--r1);padding:10px 12px 12px;display:grid;gap:8px;font-size:19px;line-height:1.4}
+.inbox p{margin:0}
 .inapp{margin-top:12px;background:#fff2f2;border:3px solid var(--bad);border-radius:var(--r1);padding:10px 12px 12px;display:grid;gap:8px;font-size:19px;line-height:1.4}
 .inapp p{margin:0}
 .why{margin:0;font-size:16px;color:var(--ink2);font-family:system-ui,sans-serif;font-weight:400;word-break:break-all}
@@ -196,22 +198,21 @@ html.has-hint body{padding-bottom:100px}
   <!-- ========== 내보내기 ========== -->
   <main id="v-send" hidden>
     <section class="card">
-      <h2>파일로 내보내기</h2>
-      <p class="cue">모은 것을 사진·영상까지 파일 하나로 묶어요. 카카오톡 '나와의 채팅', 메일, 구글 드라이브 같은 곳으로 보내 두면 휴대폰을 잃어버려도 남아요. 컴퓨터 사이트의 '가져오기'에 넣으면 컴퓨터로 옮겨져요.</p>
+      <h2>모두 묶어서 보내기</h2>
+      <p class="cue">적은 글, 사진, 영상, 고치기 전 것까지 모두 압축 파일(.zip) 하나로 묶어요. 다른 휴대폰에서 이 파일을 넣으면 적은 그대로 다시 보여요. 컴퓨터 사이트의 '가져오기'에 넣으면 컴퓨터로 옮겨져요.</p>
       <p class="box" id="now">살펴보는 중이에요…</p>
-      <label class="check"><input type="checkbox" id="all"> 전에 내보낸 것도 모두 넣기</label>
       <div class="btns">
         <button type="button" class="btn main" id="share">파일로 보내기</button>
         <button type="button" class="btn" id="saveFile">파일로 저장</button>
       </div>
       <div class="btns" id="againBox" hidden><button type="button" class="btn main" id="again">보내기</button></div>
       <p class="say" id="say2" role="status"></p>
-      <p class="cue">같은 파일을 두 번 넣어도 두 번 들어가지 않아요.</p>
+      <p class="cue">카카오톡 '나와의 채팅', 메일, 구글 드라이브에 보내 두면 휴대폰을 잃어버려도 남아요. 파일이 아주 크면 카카오톡으로 안 보내질 수 있어요. 그럴 땐 '파일로 저장'한 뒤 구글 드라이브에 올려 주세요.</p>
     </section>
 
     <section class="card">
       <h2>글로 보내기</h2>
-      <p class="cue">사진과 영상은 빼고 글만 보내요. 카카오톡이나 메모에 붙여 넣기 좋아요. 위의 '모두 넣기'를 따라가요.</p>
+      <p class="cue">사진과 영상은 빼고 글만 보내요. 카카오톡이나 메모에 붙여 넣기 좋아요.</p>
       <div class="btns"><button type="button" class="btn" id="text2">글로 보내기</button></div>
       <p class="say" id="say3" role="status"></p>
       <textarea id="out" rows="8" readonly aria-label="보낼 글" hidden></textarea>
@@ -224,9 +225,13 @@ html.has-hint body{padding-bottom:100px}
     </section>
 
     <section class="card">
-      <h2>내보낸 파일 다시 넣기</h2>
-      <p class="cue">새 휴대폰으로 옮기거나 앱을 다시 깔았을 때, 전에 내보낸 파일을 넣으면 다시 모여요. 이미 있는 것은 두 번 들어가지 않아요.</p>
-      <div class="btns"><label class="btn"><input type="file" class="vh" id="restore" accept=".txt,text/plain">파일 고르기</label></div>
+      <h2>옮겨 온 파일 넣기</h2>
+      <p class="cue">다른 휴대폰에서 '모두 묶어서 보내기'로 만든 파일(.zip)을 그대로 넣으면 적은 그대로 다시 모여요. 압축은 풀지 않아도 돼요. 이 휴대폰에 이미 있는 것은 그대로 두고 합쳐요.</p>
+      <div class="inbox" id="inbox" hidden>
+        <p id="inboxText"></p>
+        <div class="btns"><button type="button" class="btn main" id="inboxGo">넣기</button><button type="button" class="btn small" id="inboxNo">버리기</button></div>
+      </div>
+      <div class="btns"><label class="btn"><input type="file" class="vh" id="restore" accept=".zip,application/zip,application/x-zip-compressed,.txt,text/plain">파일 고르기</label></div>
       <p class="say" id="say4" role="status"></p>
     </section>
 
@@ -250,6 +255,7 @@ html.has-hint body{padding-bottom:100px}
 <p class="toast" id="toast" role="status"></p>
 
 <script src="store.js"></script>
+<script src="pack.js"></script>
 <script>
 'use strict';
 /* 건강이 취미입니다. 모으기 앱(휴대폰)
@@ -578,26 +584,27 @@ document.addEventListener('keydown', e => {
 
 /* ==================== 내보내기 ==================== */
 let made = null;   /* 만들어 둔 파일: { file, keys } */
-function choose() {   /* 보낼 것: 아직 안 내보낸 것만, 또는 모두(오래된 것부터) */
-  const every = $('all').checked;
-  const entries = ENTRIES.filter(e => every || UNSENT.has('e:' + e.id)).slice().reverse();
+/* 묶을 것: 늘 모두(오래된 것부터). 고치기 전 것에만 남은 사진·영상도 넣는다 */
+function choose() {
+  const entries = ENTRIES.slice().reverse();
   const names = Array.from(S.usedBy(entries)).filter(n => MEDIA.has(n));
   const bytes = names.reduce((s, n) => s + MEDIA.get(n), 0);
   return { entries, names, bytes, keys: entries.map(e => 'e:' + e.id) };
 }
 function drawSend() {
   if (!loaded) return;
-  const p = choose(), every = $('all').checked;
+  const p = choose(), changed = ENTRIES.filter(e => UNSENT.has('e:' + e.id)).length;
   $('now').innerHTML = p.entries.length
-    ? (every ? '내보낼 것(모두)' : '아직 안 내보낸 것') + ': 모은 것 ' + p.entries.length + '개' + (p.names.length ? ' · 사진·영상 ' + p.names.length + '개' : '') +
-      ' <small>(파일 크기 약 ' + size(p.bytes * 4 / 3 + 2048 + JSON.stringify(p.entries).length) + ')</small>'
-    : every ? '아직 모은 것이 없어요.' : '새로 내보낼 것이 없어요. 전에 내보낸 것도 넣으려면 아래 \'모두 넣기\'를 눌러 주세요.';
+    ? '묶을 것: 모은 것 ' + p.entries.length + '개' + (p.names.length ? ' · 사진·영상 ' + p.names.length + '개' : '') +
+      ' <small>(파일 크기 약 ' + size(p.bytes + JSON.stringify(p.entries).length / 2 + 4096) + ')</small>' +
+      '<br><small>' + (changed ? '지난번에 묶은 뒤 새로 적거나 고친 것 ' + changed + '개' : '지난번에 묶은 뒤 바뀐 것이 없어요.') + '</small>'
+    : '아직 모은 것이 없어요.';
   $('share').disabled = $('saveFile').disabled = $('text2').disabled = !p.entries.length;
   let all = 0;
   MEDIA.forEach(v => { all += v; });
   const last = keep.get(LAST);
   $('kept').innerHTML = '모은 것 ' + ENTRIES.length + '개 · 사진·영상 ' + MEDIA.size + '개' + (MEDIA.size ? ' <small>(약 ' + size(all) + ')</small>' : '') +
-    '<br><small>' + (last ? '마지막으로 내보낸 때: ' + esc(last) : '아직 내보낸 적이 없어요.') + '</small><span id="room"></span>';
+    '<br><small>' + (last ? '마지막으로 묶어 보낸 때: ' + esc(last) : '아직 묶어 보낸 적이 없어요.') + '</small><span id="room"></span>';
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(s => {
     const el = $('room');
     if (el && s.quota) el.innerHTML = '<br><small>휴대폰에 더 모을 수 있는 공간: 약 ' + size(Math.max(0, s.quota - s.usage)) + '</small>';
@@ -605,28 +612,40 @@ function drawSend() {
 }
 const say2 = (t, bad) => { $('say2').textContent = t; $('say2').classList.toggle('bad', !!bad); };
 
-/* 파일 만들기: 글은 그대로, 사진·영상은 글자로 바꿔서(base64) 파일 하나에. 어디로든 보낼 수 있게 글 파일(.txt)로 만든다 */
-const CH = 3 * 1024 * 1024;   /* 3의 배수로 잘라야 이어 붙인 글자가 맞는다 */
-async function makeFile(p) {
+/* 이 앱의 주소(묶은 파일 안의 안내에 적는다) */
+const HOME = location.origin + location.pathname.replace(/[^/]*$/, '');
+/* 묶은 파일 만들기: 글(json) + 사진·영상 + 읽어 보세요.txt */
+async function makeFile(p, tick) {
   const now = new Date();
-  const head = JSON.stringify({ app:'건강이 취미입니다', what:'휴대폰에서 모은 것', v:2, made:S.stamp(now), entries:p.entries });
-  const parts = [head.slice(0, -1) + ',"media":{'];
-  let first = true;
+  const files = [], meta = {};
   for (const name of p.names) {
     const m = await S.getMedia(name);
     if (!m || !m.blob) continue;
-    parts.push((first ? '' : ',') + JSON.stringify(name) + ':"');
-    first = false;
-    for (let o = 0; o < m.blob.size; o += CH) {
-      const buf = new Uint8Array(await bufOf(m.blob.slice(o, o + CH)));
-      let s = '';
-      for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-      parts.push(new Blob([btoa(s)]));
-    }
-    parts.push('"');
+    meta[name] = { type: m.type || S.mediaType(name), size: m.blob.size, orig: m.orig || '' };
+    files.push({ name: PACK.MEDIA_DIR + name, blob: m.blob });
   }
-  parts.push('}}');
-  return new File(parts, '건강 기록 모은 것 ' + S.stamp(now).replace(':', '') + '.txt', { type:'text/plain' });
+  let draft = null;
+  try { const d = JSON.parse(keep.get(DRAFT) || 'null'); if (d && (d.text || d.link)) draft = { text: String(d.text || ''), link: String(d.link || '') }; } catch (e) {}
+  const data = { app:'건강이 취미입니다', what:'휴대폰 앱에 모은 것 전부', v:3, made:S.stamp(now), url:HOME, entries:p.entries, media:meta, draft };
+  const enc = new TextEncoder();
+  files.unshift(
+    { name: PACK.JSON_NAME, bytes: enc.encode(JSON.stringify(data)), squeeze: true },
+    { name: PACK.README, bytes: enc.encode(readme(p, now).replace(/\n/g, '\r\n')), squeeze: true });
+  const blob = await PACK.zip(files, tick);
+  return new File([blob], '건강이 취미입니다 전체 ' + S.stamp(now).replace(':', '') + '.zip', { type:'application/zip' });
+}
+function readme(p, now) {
+  return ['건강이 취미입니다. — 휴대폰 앱에 모은 것 전부 (' + S.stamp(now) + ' 묶음)', '',
+    '■ 다른 휴대폰에서 그대로 보려면',
+    '1. 그 휴대폰에서 이 주소를 열어요: ' + HOME,
+    '2. 맨 위 \'내보내기\' → \'옮겨 온 파일 넣기\' → \'파일 고르기\'에서 이 압축 파일(.zip)을 골라요. 압축은 풀지 않아도 돼요.',
+    '   (안드로이드에서 앱을 깔았다면: 이 파일을 공유 → \'건강 취미\'를 눌러도 돼요)',
+    '3. 적은 글, 사진, 영상, 고치기 전 것까지 적은 그대로 다시 보여요.', '',
+    '■ 이 압축 파일 안',
+    '- ' + PACK.JSON_NAME + ': 앱이 읽는 파일이에요. 고치지 마세요.',
+    '- ' + PACK.MEDIA_DIR + ': 넣은 사진과 영상이에요. 압축을 풀면 바로 볼 수 있어요.',
+    '- ' + PACK.README + ': 이 글이에요.', '',
+    textOf(p, true)].join('\n');
 }
 function download(f) {
   const a = document.createElement('a');
@@ -648,7 +667,7 @@ async function share() {
   const f = made.file;
   if (!(navigator.canShare && navigator.canShare({ files:[f] }))) {
     download(f);
-    return done('이 휴대폰은 바로 보내기가 안 돼서 파일로 저장했어요. 저장한 파일을 카카오톡이나 메일로 보내 두세요.');
+    return done('이 휴대폰은 압축 파일을 바로 보낼 수 없어서 \'다운로드\' 폴더에 저장했어요. 카카오톡에서 ＋ → 파일 → 다운로드에서 \'' + f.name + '\'을 골라 보내 주세요.');
   }
   try {
     await navigator.share({ files:[f], title:'건강 기록' });
@@ -666,10 +685,10 @@ async function makeAnd(saveOnly) {
   const bs = [$('share'), $('saveFile')];
   bs.forEach(b => b.disabled = true);
   $('againBox').hidden = true;
-  say2('파일을 만드는 중이에요…');
+  say2('묶는 중이에요…');
   try {
-    made = { file: await makeFile(p), keys: p.keys };
-    if (saveOnly) { download(made.file); await done('파일로 저장했어요. 휴대폰의 \'다운로드\' 폴더에 있어요.'); }
+    made = { file: await makeFile(p, (i, n) => { if (n > 3) say2('묶는 중이에요… (' + i + ' / ' + n + ')'); }), keys: p.keys };
+    if (saveOnly) { download(made.file); await done('\'다운로드\' 폴더에 \'' + made.file.name + '\'(으)로 저장했어요.'); }
     else await share();
   } catch (e) { made = null; say2('파일을 만들지 못했어요. 다시 눌러 보세요. (이유: ' + why(e) + ')', true); }
   bs.forEach(b => b.disabled = false);
@@ -678,17 +697,17 @@ async function makeAnd(saveOnly) {
 $('share').addEventListener('click', () => makeAnd(false));
 $('saveFile').addEventListener('click', () => makeAnd(true));
 $('again').addEventListener('click', () => { if (made) share(); });
-$('all').addEventListener('change', () => { made = null; $('againBox').hidden = true; say2(''); drawSend(); });
 
 /* 글로 보내기 */
-function textOf(p) {
+function textOf(p, withFiles) {
   const L = ['[건강이 취미입니다. 모은 것 ' + p.entries.length + '개] ' + S.stamp(new Date())];
   p.entries.forEach(e => {
     L.push('', '■ ' + (dayText(e.day) || e.day) + ' (' + e.made + ' 적음' + (e.edited ? ', ' + e.edited + ' 고침' : '') + ')');
     if (e.text) e.text.split('\n').forEach(l => L.push(l));
     (e.links || []).forEach(u => L.push(u));
     const fs = e.files || [], ph = fs.filter(f => f.kind !== 'video').length, vd = fs.length - ph;
-    if (fs.length) L.push('(' + [ph ? '사진 ' + ph + '장' : '', vd ? '영상 ' + vd + '개' : ''].filter(Boolean).join(', ') + ': 글로 보낼 때는 빠져요)');
+    if (withFiles) fs.forEach(f => L.push('[' + (f.kind === 'video' ? '영상' : '사진') + '] ' + PACK.MEDIA_DIR + f.file));
+    else if (fs.length) L.push('(' + [ph ? '사진 ' + ph + '장' : '', vd ? '영상 ' + vd + '개' : ''].filter(Boolean).join(', ') + ': 글로 보낼 때는 빠져요)');
   });
   return L.join('\n');
 }
@@ -706,22 +725,86 @@ $('text2').addEventListener('click', async () => {
   catch (e) { out.select(); say3('아래 글을 길게 눌러 복사해 주세요.'); }
 });
 
-/* 내보낸 파일 다시 넣기 */
-$('restore').addEventListener('change', async ev => {
-  const file = ev.target.files[0];
-  ev.target.value = '';
-  if (!file) return;
-  const say4 = (t, bad) => { $('say4').textContent = t; $('say4').classList.toggle('bad', !!bad); };
+/* 옮겨 온 파일 넣기: 묶은 파일(.zip), 예전 .txt 둘 다 */
+const say4 = (t, bad) => { $('say4').textContent = t; $('say4').classList.toggle('bad', !!bad); };
+let taking = false;
+async function takeFile(file) {
+  if (taking) return false;
+  taking = true;
+  $('restore').disabled = true;
   say4('넣는 중이에요…');
   try {
-    let d = null;
-    try { d = JSON.parse(await file.text()); } catch (e) { throw new Error('이 앱의 \'내보내기\'로 만든 파일이 아니에요'); }
-    const got = await S.restore(d);
+    let d = null, opt = {};
+    if (await PACK.isZip(file)) {
+      const z = await PACK.unzip(file);
+      if (!z.has(PACK.JSON_NAME)) throw new Error('이 앱의 \'모두 묶어서 보내기\'로 만든 파일이 아니에요');
+      try { d = JSON.parse(await z.text(PACK.JSON_NAME)); } catch (e) { throw (e && e.name === 'Broken') || (e && e.name === 'NoInflate') ? e : new Error('묶은 파일 안의 글이 깨졌어요. 파일을 다시 받아 주세요.'); }
+      opt = { read: name => z.bytes(PACK.MEDIA_DIR + name), tick: (i, n) => { if (n > 3) say4('넣는 중이에요… 사진·영상 ' + i + ' / ' + n); } };
+    } else {
+      try { d = JSON.parse(await file.text()); } catch (e) { throw new Error('이 앱의 \'내보내기\'로 만든 파일이 아니에요'); }
+    }
+    const got = await S.restore(d, opt);
+    const drafted = d.draft && typeof d.draft === 'object' && !editing && !fresh.text && !fresh.link && (d.draft.text || d.draft.link);
+    if (drafted) {
+      fresh.text = String(d.draft.text || '').slice(0, S.MAX_TEXT);
+      fresh.link = String(d.draft.link || '').slice(0, 300);
+      fresh.linkOn = !!fresh.link;
+      keepDraft();
+      drawForm();
+    }
     await load();
-    say4(got.entries ? '모은 것 ' + got.entries + '개' + (got.media ? '와 사진·영상 ' + got.media + '개' : '') + '를 다시 넣었어요.' + (got.same ? ' (이미 있던 ' + got.same + '개는 건너뜀)' : '')
-      : '새로 들어온 것이 없어요. 파일에 든 것이 모두 이미 있어요.');
-  } catch (e) { say4((e && e.message) || '넣지 못했어요.', true); }
+    say4((got.entries ? '모은 것 ' + got.entries + '개' + (got.media ? '와 사진·영상 ' + got.media + '개' : '') + '를 넣었어요.' : '새로 들어온 것이 없어요. 파일에 든 것이 모두 이미 있어요.') +
+      (got.same ? ' (이미 있던 ' + got.same + '개는 그대로 둠)' : '') + (drafted ? ' 적다 만 글도 \'적기\'에 넣어 두었어요.' : '') +
+      (got.broken ? ' 다만 사진·영상 ' + got.broken + '개는 깨져서 못 넣었어요. 파일을 다시 받아 넣으면 채워져요.' : ''), !!got.broken);
+    return true;
+  } catch (e) {
+    say4((e && e.name === 'QuotaExceededError' ? '휴대폰 저장 공간이 모자라서 다 넣지 못했어요. 공간을 비우고 다시 넣어 주세요.' : (e && e.message) || '넣지 못했어요.') +
+      (e && !/^(Error|NotOurs|NotZip|Broken|NoInflate|Method)$/.test(e.name || 'Error') ? ' (이유: ' + why(e) + ')' : ''), true);
+    return false;
+  } finally {
+    taking = false;
+    $('restore').disabled = false;
+  }
+}
+$('restore').addEventListener('change', ev => {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (file) takeFile(file);
 });
+
+/* 안드로이드에서 다른 앱의 '공유 → 건강 취미'로 받은 파일(일꾼이 잠깐 맡아 둔 것) */
+const INBOX = 'share-inbox';
+async function checkInbox() {
+  if (!('caches' in window)) return;
+  let res = null;
+  try { res = await (await caches.open(INBOX)).match('inbox'); } catch (e) {}
+  if (!res) { $('inbox').hidden = true; return; }
+  const name = decodeURIComponent(res.headers.get('X-Name') || '') || '받은 파일';
+  const bytes = Number(res.headers.get('X-Size')) || 0;
+  $('inboxText').textContent = '공유로 받은 파일이 있어요: ' + name + (bytes ? ' (' + size(bytes) + ')' : '') + '. 넣을까요?';
+  $('inbox').hidden = false;
+  if (location.hash !== '#send') location.hash = '#send';
+}
+$('inboxGo').addEventListener('click', async () => {
+  const c = await caches.open(INBOX), res = await c.match('inbox');
+  if (!res) { $('inbox').hidden = true; return; }
+  const name = decodeURIComponent(res.headers.get('X-Name') || '') || '받은 파일.zip';
+  const blob = await res.blob();
+  $('inbox').hidden = true;
+  if (await takeFile(new File([blob], name))) await c.delete('inbox');
+  else checkInbox();
+});
+$('inboxNo').addEventListener('click', async () => {
+  try { await (await caches.open(INBOX)).delete('inbox'); } catch (e) {}
+  $('inbox').hidden = true;
+  say4('받은 파일을 버렸어요.');
+});
+if (/[?&]shared=/.test(location.search)) {
+  if (/shared=no/.test(location.search)) say4('공유로 받은 것 중에 넣을 파일이 없었어요. 묶은 파일(.zip)을 공유해 주세요.', true);
+  history.replaceState(null, '', location.pathname + '#send');
+}
+checkInbox();
+
 
 /* ==================== 앱으로 깔기, 일꾼 ==================== */
 /* 카카오톡 같은 앱 안의 브라우저: 거기에 적은 것은 그 앱 안에만 남고, 앱으로 깔 수도 없다 */
