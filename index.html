@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>건강이 취미입니다.</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#dff1fb">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="건강 취미">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- 손글씨 느낌 글씨체(개구). 인터넷이 없으면 기본 글씨체로 보입니다. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#3d4652; --ink2:#7d8894; --bg:#dff1fb;
+  --sun:#ffe45c; --sun2:#fff6b8; --pink:#ff8fa6; --bad:#c2475a;
+  --r1:26px 20px 24px 18px/20px 26px 18px 24px;
+  --r2:18px 22px 16px 20px/20px 16px 22px 18px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 20px/1.35 "Gaegu","Jua","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+h1,h2,strong{font-weight:700}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:4px solid var(--pink);outline-offset:2px}
+.wrap{max-width:700px;margin:0 auto;padding:14px 14px 90px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font-size:32px;margin:0;line-height:1.1}
+/* 세 칸을 오가는 메뉴 */
+.menu{display:flex;gap:6px;margin-left:auto}
+.menu a{border:3px solid var(--ink);border-radius:var(--r2);background:#fff;color:var(--ink);text-decoration:none;font-size:20px;line-height:1.1;padding:7px 12px 9px;white-space:nowrap;text-align:center}
+.menu a:hover{background:var(--sun2)}
+.menu a[aria-current=page]{background:var(--sun);box-shadow:2px 2px 0 var(--ink)}
+.menu .n{font-size:16px;color:var(--ink2)}
+@media (max-width:640px){.menu{width:100%;margin-left:0}.menu a{flex:1}}
+.card{margin-top:12px;background:#fff;border:3px solid var(--ink);border-radius:30px 24px 28px 22px/24px 30px 22px 28px;padding:16px 14px;display:grid;gap:10px}
+.card:nth-of-type(even){border-radius:24px 30px 22px 28px/30px 22px 28px 24px}
+.card h2{font-size:27px;margin:0;line-height:1.2}
+.card h2 small{font-size:19px;color:var(--ink2)}
+.cue{margin:0;color:var(--ink2);font-size:19px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;border:3px solid var(--ink);border-radius:var(--r1);min-height:50px;padding:2px 14px 4px;font-size:22px;cursor:pointer;background:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);line-height:1.15}
+.btn:hover{background:var(--sun2)}
+.btn.main{background:var(--sun);flex:1;box-shadow:3px 3px 0 var(--ink);font-size:25px;min-height:58px}
+.btn.small{min-height:40px;font-size:19px;padding:0 12px 3px}
+.btn.del{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-within{outline:4px solid var(--pink);outline-offset:2px}
+.say{margin:0;font-size:20px;color:#2f7d4f}
+.say.bad{color:var(--bad)}
+.say:empty{display:none}
+
+/* ---------- 적기 ---------- */
+.dayrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:20px}
+.dayrow input{border:3px solid var(--ink);border-radius:var(--r2);padding:3px 10px 5px;background:#fff;font-size:19px;min-height:44px}
+.dayrow small{color:var(--ink2);font-size:17px}
+textarea{width:100%;border:3px solid var(--ink);border-radius:var(--r1);padding:8px 12px 10px;font-size:21px;background:#fff;resize:vertical;line-height:1.4;display:block;min-height:180px}
+textarea::placeholder,input::placeholder{color:#a9b2bb}
+.slots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.slots:empty{display:none}
+.slots li{position:relative;aspect-ratio:1;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#f3f6f8}
+.slots img{width:100%;height:100%;object-fit:cover;display:block}
+.num{position:absolute;left:4px;top:4px;min-width:26px;height:26px;border-radius:13px;background:var(--sun);border:2px solid var(--ink);font-size:16px;display:grid;place-items:center;line-height:1}
+.x{position:absolute;right:3px;top:3px;width:32px;height:32px;border-radius:16px;border:2px solid var(--ink);background:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 0 3px}
+.files{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.files:empty{display:none}
+.files li{display:flex;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:var(--r2);padding:4px 6px 6px 12px;background:#f7fafc;font-size:19px}
+.files li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files li .x{position:static;flex:none}
+.linkbox{display:grid;gap:6px}
+.linkbox label{font-size:19px}
+.linkbox input{width:100%;border:3px solid var(--ink);border-radius:var(--r2);padding:6px 12px 8px;font-size:19px;background:#fff}
+.mnote{margin:0;color:var(--ink2);font-size:18px}
+.count{margin:12px 4px 0;font-size:20px;color:var(--ink2);text-align:center}
+.count a{color:var(--ink)}
+
+/* ---------- 모은 것 ---------- */
+.find{width:100%;border:3px solid var(--ink);border-radius:var(--r2);padding:6px 12px 8px;font-size:20px;background:#fff}
+.entries{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.en{border:3px solid var(--ink);border-radius:var(--r1);padding:10px 12px 12px;background:#fffdf3;display:grid;gap:8px}
+.en .day{margin:0;font-size:23px;line-height:1.2}
+.en .when{margin:0;font-size:16px;color:var(--ink2)}
+.en .txt{margin:0;font-size:21px;line-height:1.45;white-space:pre-wrap}
+.en .txt a,.old a{color:#2b6cb0}
+.shots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.shots li{position:relative}
+.shot{appearance:none;display:block;width:100%;aspect-ratio:1;padding:0;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#eef2f5;cursor:zoom-in;position:relative}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;background:#000;display:block}
+.yt{appearance:none;position:relative;width:100%;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:14px;background:#333 center/cover no-repeat;cursor:pointer;padding:0;display:grid;place-items:center}
+.yt span{background:#fff;border:3px solid var(--ink);border-radius:var(--r2);padding:4px 12px 6px;font-size:20px}
+.ytf{width:100%;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:14px;display:block}
+.ask{border:3px dashed var(--bad);border-radius:var(--r2);padding:8px 10px 10px;background:#fff2f2;display:grid;gap:6px}
+.ask p{margin:0;font-size:20px}
+.old{font-size:18px;color:var(--ink2)}
+.old summary{cursor:pointer}
+.old p{margin:6px 0 0;white-space:pre-wrap}
+.empty{margin:0;font-size:21px;color:var(--ink2);text-align:center;padding:20px 0}
+.empty a{color:var(--ink)}
+
+/* ---------- 내보내기 ---------- */
+.box{margin:0;background:var(--sun2);border:3px solid var(--ink);border-radius:var(--r2);padding:6px 12px 8px;font-size:21px}
+.box small{font-size:17px;color:var(--ink2)}
+.check{display:flex;align-items:center;gap:8px;font-size:19px;cursor:pointer;width:max-content;max-width:100%}
+.check input{width:22px;height:22px;accent-color:#3d4652;flex:none}
+.warn{margin:0;background:#fff2f2;border:3px solid var(--bad);border-radius:var(--r2);padding:4px 10px 6px;font-size:19px;line-height:1.35}
+.steps{margin:0;padding-left:26px;font-size:19px;line-height:1.4}
+#out{min-height:0;font-size:18px}
+
+/* 사진 크게 보기 */
+.viewer{position:fixed;inset:0;z-index:30;background:rgba(30,36,44,.92);display:grid;grid-template-rows:auto 1fr auto;padding:10px}
+.viewer img{max-width:100%;max-height:100%;margin:auto;display:block;object-fit:contain;border-radius:10px;background:#fff}
+.viewer .vt{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:21px;padding:0 4px 8px}
+.viewer .vb{display:flex;justify-content:center;gap:16px;padding-top:8px}
+.viewer button{appearance:none;border:3px solid var(--ink);background:#fff;border-radius:50%;width:56px;height:56px;font-size:26px;cursor:pointer;padding:0 0 4px}
+.viewer button:disabled{opacity:.35}
+.viewer .imgbox{min-height:0;display:flex}
+
+/* 알림, 깔기 안내 */
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:25;background:var(--ink);color:#fff;border-radius:var(--r2);padding:8px 16px 10px;font-size:20px;transition:.2s;max-width:calc(100% - 24px);text-align:center;margin:0}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.hint-bar{position:fixed;left:10px;right:10px;bottom:12px;z-index:20;display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto;background:#fff;border:3px solid var(--ink);border-radius:var(--r2);box-shadow:3px 3px 0 var(--ink);padding:8px 8px 10px 14px;font-size:19px;line-height:1.3}
+.hint-bar p{margin:0;flex:1}
+.hint-bar button{appearance:none;border:3px solid var(--ink);border-radius:14px;background:var(--sun);min-height:42px;padding:0 12px 3px;cursor:pointer;flex:none}
+.hint-bar button.x2{background:#fff;min-width:42px;padding:0 0 3px}
+html.has-hint body{padding-bottom:100px}
+@media (max-width:520px){.top h1{font-size:28px}.card h2{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>건강이 취미입니다.</h1>
+    <nav class="menu" aria-label="화면 고르기">
+      <a href="#write" data-v="write">적기</a>
+      <a href="#list" data-v="list">모은 것 <span class="n" id="tabCount"></span></a>
+      <a href="#send" data-v="send">내보내기</a>
+    </nav>
+  </header>
+
+  <!-- ========== 적기 ========== -->
+  <main id="v-write">
+    <section class="card">
+      <h2 id="formTitle">있었던 일을 적어 두세요</h2>
+      <p class="cue" id="formCue">몸에서 느낀 것, 먹은 것, 해 본 것… 생각나는 대로 적으면 돼요. 나누는 건 나중에 해요.</p>
+      <label class="dayrow">있었던 날 <input type="date" id="day"> <small id="dayNote"></small></label>
+      <label class="vh" for="text">적을 내용</label>
+      <textarea id="text" maxlength="5000" placeholder="예: 아침에 꿀을 한 숟갈 먹었더니 속이 편했다."></textarea>
+      <ol class="slots" id="photos" aria-label="넣은 사진"></ol>
+      <ul class="files" id="videos" aria-label="넣은 영상"></ul>
+      <div class="linkbox" id="linkBox" hidden>
+        <label for="link">영상 주소 (유튜브 등)</label>
+        <input type="url" id="link" inputmode="url" maxlength="300" placeholder="주소를 붙여 넣으세요">
+        <div id="linkPrev"></div>
+      </div>
+      <div class="btns">
+        <label class="btn"><input type="file" class="vh" id="pickPhoto" accept="image/*" multiple>＋ 사진</label>
+        <label class="btn"><input type="file" class="vh" id="pickVideo" accept="video/*" multiple>＋ 영상</label>
+        <button type="button" class="btn" id="addLink">＋ 영상 주소</button>
+      </div>
+      <div class="btns">
+        <button type="button" class="btn main" id="save">모아 두기</button>
+        <button type="button" class="btn" id="cancel" hidden>그만두기</button>
+      </div>
+      <p class="say" id="say" role="status"></p>
+    </section>
+    <p class="count" id="countLine"></p>
+  </main>
+
+  <!-- ========== 모은 것 ========== -->
+  <main id="v-list" hidden>
+    <section class="card">
+      <h2>모은 것 <small id="listCount"></small></h2>
+      <label class="vh" for="find">찾기</label>
+      <input type="search" class="find" id="find" placeholder="찾을 낱말 (예: 꿀)" hidden>
+      <ul class="entries" id="entries"></ul>
+      <p class="empty" id="empty" hidden></p>
+    </section>
+  </main>
+
+  <!-- ========== 내보내기 ========== -->
+  <main id="v-send" hidden>
+    <section class="card">
+      <h2>파일로 내보내기</h2>
+      <p class="cue">모은 것을 사진·영상까지 파일 하나로 묶어요. 카카오톡 '나와의 채팅', 메일, 구글 드라이브 같은 곳으로 보내 두면 휴대폰을 잃어버려도 남아요. 컴퓨터 사이트의 '가져오기'에 넣으면 컴퓨터로 옮겨져요.</p>
+      <p class="box" id="now">살펴보는 중이에요…</p>
+      <label class="check"><input type="checkbox" id="all"> 전에 내보낸 것도 모두 넣기</label>
+      <div class="btns">
+        <button type="button" class="btn main" id="share">파일로 보내기</button>
+        <button type="button" class="btn" id="saveFile">파일로 저장</button>
+      </div>
+      <div class="btns" id="againBox" hidden><button type="button" class="btn main" id="again">보내기</button></div>
+      <p class="say" id="say2" role="status"></p>
+      <p class="cue">같은 파일을 두 번 넣어도 두 번 들어가지 않아요.</p>
+    </section>
+
+    <section class="card">
+      <h2>글로 보내기</h2>
+      <p class="cue">사진과 영상은 빼고 글만 보내요. 카카오톡이나 메모에 붙여 넣기 좋아요. 위의 '모두 넣기'를 따라가요.</p>
+      <div class="btns"><button type="button" class="btn" id="text2">글로 보내기</button></div>
+      <p class="say" id="say3" role="status"></p>
+      <textarea id="out" rows="8" readonly aria-label="보낼 글" hidden></textarea>
+    </section>
+
+    <section class="card">
+      <h2>이 휴대폰에 모인 것</h2>
+      <p class="box" id="kept">살펴보는 중이에요…</p>
+      <p class="warn">휴대폰을 잃어버리거나 앱을 지우면 여기 모인 것도 같이 사라져요. 가끔 파일로 내보내 두세요. 휴대폰에서 지운 것은 되살릴 수 없어요.</p>
+    </section>
+
+    <section class="card">
+      <h2>내보낸 파일 다시 넣기</h2>
+      <p class="cue">새 휴대폰으로 옮기거나 앱을 다시 깔았을 때, 전에 내보낸 파일을 넣으면 다시 모여요. 이미 있는 것은 두 번 들어가지 않아요.</p>
+      <div class="btns"><label class="btn"><input type="file" class="vh" id="restore" accept=".txt,text/plain">파일 고르기</label></div>
+      <p class="say" id="say4" role="status"></p>
+    </section>
+
+    <section class="card" id="install" hidden>
+      <h2>앱으로 깔기</h2>
+      <p class="cue">홈 화면에 깔면 아이콘을 눌러 바로 열 수 있고, 인터넷이 없어도 열려요.</p>
+      <ol class="steps">
+        <li>안드로이드: 크롬 오른쪽 위 ⋮ 를 누르고 '홈 화면에 추가' 또는 '앱 설치'</li>
+        <li>아이폰: 사파리 아래쪽 공유 버튼(네모에 화살표)을 누르고 '홈 화면에 추가'</li>
+      </ol>
+      <div class="btns" id="installBox" hidden><button type="button" class="btn main" id="installBtn">지금 깔기</button></div>
+    </section>
+  </main>
+</div>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+  <div class="vt"><span id="vNum"></span><button type="button" id="vClose" aria-label="닫기">×</button></div>
+  <div class="imgbox"><img id="vImg" alt=""></div>
+  <div class="vb"><button type="button" id="vPrev" aria-label="앞 사진">‹</button><button type="button" id="vNext" aria-label="다음 사진">›</button></div>
+</div>
+<p class="toast" id="toast" role="status"></p>
+
+<script src="store.js"></script>
+<script>
+'use strict';
+/* 건강이 취미입니다. 모으기 앱(휴대폰)
+   적기: 글·사진·영상·영상 주소를 적어 휴대폰 안에 쌓는다. 나누기(분류)는 나중에 한다.
+   모은 것: 쌓인 것을 보고 고치거나 지운다.
+   내보내기: 파일 하나로 묶어 보낸다(컴퓨터 사이트의 '가져오기'가 받는다). 저장은 store.js가 한다. */
+const S = STORE;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const DRAFT = 'health_collect_draft_v1', LAST = 'health_collect_last_sent_v1', HINT = 'health_install_hint_v1';
+const keep = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+const size = n => n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + 'KB' : n < 1073741824 ? (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + 'MB' : (n / 1073741824).toFixed(1) + 'GB';
+const WEEK = '일월화수목금토';
+function dayText(day) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
+  if (!m) return '';
+  const d = new Date(+m[1], +m[2] - 1, +m[3]), y = new Date().getFullYear();
+  return (+m[1] !== y ? m[1] + '년 ' : '') + (+m[2]) + '월 ' + (+m[3]) + '일 (' + WEEK[d.getDay()] + ')';
+}
+let toastT = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+
+/* ---------- 저장된 것 ---------- */
+let ENTRIES = [], MEDIA = new Map(), UNSENT = new Set(), loaded = false;
+const URLS = new Map();   /* 사진·영상 이름 → 화면에 보여 줄 주소 */
+async function urlOf(name) {
+  if (URLS.has(name)) return URLS.get(name);
+  const m = await S.getMedia(name);
+  if (!m || !m.blob) return '';
+  const u = URL.createObjectURL(m.blob);
+  URLS.set(name, u);
+  return u;
+}
+async function load() {
+  try {
+    const ov = await S.overview();
+    ENTRIES = ov.entries.sort((a, b) => a.made === b.made ? (a.id < b.id ? 1 : -1) : a.made < b.made ? 1 : -1);
+    MEDIA = ov.media; UNSENT = ov.unsent; loaded = true;
+    URLS.forEach((u, n) => { if (!MEDIA.has(n)) { URL.revokeObjectURL(u); URLS.delete(n); } });
+  } catch (e) {
+    $('countLine').textContent = '모은 것을 읽지 못했어요. 앱을 닫았다가 다시 열어 보세요.';
+    return;
+  }
+  $('tabCount').textContent = ENTRIES.length ? ENTRIES.length : '';
+  $('countLine').innerHTML = ENTRIES.length ? '지금까지 모은 것 ' + ENTRIES.length + '개 · <a href="#list">모은 것 보기</a>' : '';
+  drawList();
+  drawSend();
+}
+
+/* ---------- 세 칸 오가기 ---------- */
+const VIEWS = ['write', 'list', 'send'];
+function show() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'write';
+  VIEWS.forEach(k => { $('v-' + k).hidden = k !== v; });
+  document.querySelectorAll('.menu a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (v === 'send') drawSend();
+}
+window.addEventListener('hashchange', () => { show(); window.scrollTo(0, 0); });
+
+/* ==================== 적기 ==================== */
+const blank = () => ({ id: null, day: S.ymd(new Date()), text: '', link: '', more: [], linkOn: false, photos: [], videos: [] });
+let fresh = blank(), editing = null, busy = false;
+const cur = () => editing || fresh;
+(function () {   /* 적다 만 글이 있으면 되살린다(앱이 닫혀도 글은 남게) */
+  try { const d = JSON.parse(keep.get(DRAFT) || 'null'); if (d) { fresh.text = d.text || ''; fresh.link = d.link || ''; fresh.linkOn = !!fresh.link; } } catch (e) {}
+})();
+const keepDraft = () => { if (!editing) { if (fresh.text || fresh.link) keep.set(DRAFT, JSON.stringify({ text: fresh.text, link: fresh.link })); else keep.del(DRAFT); } };
+const say = (t, bad) => { $('say').textContent = t; $('say').classList.toggle('bad', !!bad); };
+const itemName = s => s.kept ? s.kept.name : s.name;
+
+function ytOf(u) {   /* 유튜브 주소면 영상 번호와 시작 시간(초) */
+  try {
+    const x = new URL(u), h = x.hostname.replace(/^(www|m|music)\./, '');
+    let id = '';
+    if (h === 'youtu.be') id = x.pathname.slice(1).split('/')[0];
+    else if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+      const m = /^\/(?:shorts|embed|live)\/([^/?#]+)/.exec(x.pathname);
+      id = m ? m[1] : x.pathname === '/watch' ? (x.searchParams.get('v') || '') : '';
+    }
+    if (!/^[\w-]{11}$/.test(id)) return null;
+    const t = x.searchParams.get('t') || x.searchParams.get('start') || '';
+    const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t);
+    return { id, start: t && m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0 };
+  } catch (e) { return null; }
+}
+const ytBtn = v => '<button type="button" class="yt" data-yt="' + v.id + '" data-start="' + v.start + '" style="background-image:url(https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg)"><span>▶ 영상 보기</span></button>';
+
+function drawForm() {
+  const f = cur();
+  $('formTitle').textContent = editing ? '모은 것 고치기' : '있었던 일을 적어 두세요';
+  $('formCue').textContent = editing ? editing.made + '에 적은 것을 고쳐요. 고치기 전 것도 남아요.' : '몸에서 느낀 것, 먹은 것, 해 본 것… 생각나는 대로 적으면 돼요. 나누는 건 나중에 해요.';
+  $('day').value = f.day;
+  $('dayNote').textContent = f.day === S.ymd(new Date()) ? '오늘' : dayText(f.day);
+  if ($('text').value !== f.text) $('text').value = f.text;
+  $('link').value = f.link;
+  $('linkBox').hidden = !f.linkOn;
+  $('addLink').hidden = f.linkOn;
+  drawLinkPrev();
+  drawItems();
+  $('save').textContent = editing ? '고친 것 저장' : '모아 두기';
+  $('cancel').hidden = !editing;
+}
+function drawItems() {
+  const f = cur();
+  $('photos').innerHTML = f.photos.map((s, i) => '<li><span class="num">' + (i + 1) + '</span><img alt="' + esc(itemName(s)) + '" ' +
+    (s.kept ? 'data-media="' + esc(s.kept.file) + '"' : 'src="' + s.url + '"') + '><button type="button" class="x" data-dropphoto="' + i + '" aria-label="' + (i + 1) + '번 사진 빼기">×</button></li>').join('');
+  $('videos').innerHTML = f.videos.map((s, i) => '<li><span>🎬 ' + esc(itemName(s)) + '</span><button type="button" class="x" data-dropvideo="' + i + '" aria-label="' + esc(itemName(s)) + ' 빼기">×</button></li>').join('');
+  fillMedia($('photos'));
+}
+function drawLinkPrev() {
+  const v = cur().link.trim(), y = v && ytOf(v);
+  $('linkPrev').innerHTML = y ? ytBtn(y) : v && !/^https?:\/\/\S{4,}$/.test(v) ? '<p class="mnote">주소는 https:// 로 시작해요. 영상 주소를 그대로 붙여 넣어 주세요.</p>' : '';
+}
+/* 아직 저장 안 한 사진·영상 주소를 놓아 준다 */
+const letGo = f => f.photos.concat(f.videos).forEach(s => { if (s.url) URL.revokeObjectURL(s.url); });
+
+$('text').addEventListener('input', e => { cur().text = e.target.value; keepDraft(); if ($('say').textContent) say(''); });
+$('day').addEventListener('change', e => { cur().day = e.target.value || S.ymd(new Date()); drawForm(); });
+$('link').addEventListener('input', e => { cur().link = e.target.value; keepDraft(); drawLinkPrev(); });
+$('addLink').addEventListener('click', () => { cur().linkOn = true; drawForm(); $('link').focus(); });
+
+/* 바로 보여 줄 수 없는 사진(HEIC 등)은 이 휴대폰이 열 수 있으면 jpg로 바꿔서 넣는다 */
+async function toJpeg(file) {
+  const bmp = await createImageBitmap(file);
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  c.getContext('2d').drawImage(bmp, 0, 0);
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+  if (!b) throw new Error('바꾸지 못함');
+  return new File([b], (file.name || '사진').replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' });
+}
+async function pick(files, kind) {
+  const f = cur(), bad = [], isImg = kind === 'photo';
+  for (let file of Array.from(files || [])) {
+    let ext = S.extOf(file);
+    if (isImg && (!ext || !S.MEDIA_TYPES[ext].startsWith('image/'))) {
+      try { file = await toJpeg(file); ext = '.jpg'; } catch (e) { bad.push(file.name + ': 이 사진은 넣을 수 없어요 (jpg·png로 넣어 주세요)'); continue; }
+    }
+    if (!ext || !S.MEDIA_TYPES[ext].startsWith(isImg ? 'image/' : 'video/')) { bad.push(file.name + ': ' + (isImg ? '사진' : '영상') + ' 파일이 아니에요 (영상: mp4·mov·webm)'); continue; }
+    if (file.size > S.MAX_MEDIA) { bad.push(file.name + ': 너무 커요 (100MB까지. 긴 영상은 영상 주소로 넣어 주세요)'); continue; }
+    if (f.photos.length + f.videos.length >= 30) { bad.push('사진·영상은 한 번에 30개까지 넣을 수 있어요'); break; }
+    (isImg ? f.photos : f.videos).push({ blob: file, name: file.name || (isImg ? '사진' : '영상') + ext, ext, url: URL.createObjectURL(file) });
+  }
+  drawItems();
+  say(bad.join(' / '), true);
+}
+$('pickPhoto').addEventListener('change', e => { pick(e.target.files, 'photo'); e.target.value = ''; });
+$('pickVideo').addEventListener('change', e => { pick(e.target.files, 'video'); e.target.value = ''; });
+$('v-write').addEventListener('click', e => {
+  const t = e.target.closest('[data-dropphoto],[data-dropvideo],[data-yt]');
+  if (!t) return;
+  if (t.dataset.yt) return playYt(t);
+  const f = cur(), isPhoto = t.dataset.dropphoto !== undefined, list = isPhoto ? f.photos : f.videos;
+  const [gone] = list.splice(+(isPhoto ? t.dataset.dropphoto : t.dataset.dropvideo), 1);
+  if (gone && gone.url) URL.revokeObjectURL(gone.url);
+  drawItems();
+});
+
+$('save').addEventListener('click', async () => {
+  if (busy) return;
+  const f = cur(), link = f.link.trim();
+  if (link && !/^https?:\/\/[^\s<>"']{4,300}$/.test(link)) { say('영상 주소가 맞지 않아요. https:// 로 시작하는 주소를 넣어 주세요.', true); return; }
+  if (!f.text.trim() && !f.photos.length && !f.videos.length && !link) { say('적은 것이 없어요. 글을 적거나 사진을 넣어 주세요.', true); $('text').focus(); return; }
+  busy = true; $('save').disabled = true; say('저장하는 중이에요…');
+  const now = new Date();
+  const items = f.photos.concat(f.videos).map(s => s.kept ? s.kept : { file: S.newMediaName(s.ext, now), name: s.name, blob: s.blob });
+  try {
+    const e = await S.saveEntry({ id: f.id, day: f.day, text: f.text, links: (link ? [link] : []).concat(f.more), items });
+    letGo(f);
+    const was = !!editing;
+    if (editing) editing = null; else { fresh = blank(); keep.del(DRAFT); }
+    say('');
+    await load();
+    drawForm();
+    if (was) {
+      toast('고쳤어요. 고치기 전 것도 남아 있어요.');
+      location.hash = '#list';
+      setTimeout(() => { const el = document.querySelector('.en[data-id="' + e.id + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }, 50);
+    } else { toast('모아 뒀어요. 지금까지 ' + ENTRIES.length + '개 모았어요.'); window.scrollTo(0, 0); }
+  } catch (err) {
+    say(err && err.message === '적은 것이 없어요' ? '적은 것이 없어요.' : '저장하지 못했어요. 휴대폰 저장 공간이 모자라지 않은지 보고 다시 눌러 보세요.', true);
+  }
+  busy = false; $('save').disabled = false;
+});
+$('cancel').addEventListener('click', () => { if (editing) { letGo(editing); editing = null; say(''); drawForm(); location.hash = '#list'; } });
+function startEdit(id) {
+  const e = ENTRIES.find(x => x.id === id);
+  if (!e) return;
+  if (editing) letGo(editing);
+  const fs = e.files || [], links = e.links || [];
+  editing = { id: e.id, made: e.made, day: e.day, text: e.text || '', link: links[0] || '', more: links.slice(1), linkOn: !!links[0],
+    photos: fs.filter(x => x.kind !== 'video').map(x => ({ kept: x })), videos: fs.filter(x => x.kind === 'video').map(x => ({ kept: x })) };
+  say('');
+  location.hash = '#write';
+  drawForm();
+}
+/* 넣어 놓고 아직 저장 안 한 사진·영상이 있으면 창을 닫기 전에 한 번 묻는다 */
+window.addEventListener('beforeunload', e => { const f = cur(); if (f.photos.some(s => s.blob) || f.videos.some(s => s.blob)) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ==================== 모은 것 ==================== */
+let asking = null;
+function richText(text) {   /* 글 속 주소는 누를 수 있게, 유튜브는 따로 모은다 */
+  const vids = [];
+  let html = '', last = 0;
+  for (const m of String(text || '').matchAll(/https?:\/\/[^\s<>"']+/g)) {
+    const url = m[0].replace(/[.,!?)\]]+$/, '');
+    html += esc(text.slice(last, m.index)) + '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(url) + '</a>';
+    last = m.index + url.length;
+    const y = ytOf(url);
+    if (y && !vids.some(v => v.id === y.id)) vids.push(y);
+  }
+  return { html: html + esc(String(text || '').slice(last)), vids };
+}
+const shortStamp = s => esc(String(s || '').slice(5).replace('-', '/'));
+function entryHtml(e) {
+  const r = richText(e.text), fs = e.files || [], ph = fs.filter(f => f.kind !== 'video'), vd = fs.filter(f => f.kind === 'video');
+  (e.links || []).forEach(u => { const y = ytOf(u); if (y && !r.vids.some(v => v.id === y.id)) r.vids.push(y); });
+  const other = (e.links || []).filter(u => !ytOf(u) && !String(e.text || '').includes(u));
+  const hist = (e.history || []).slice().reverse();
+  return '<li class="en" data-id="' + esc(e.id) + '">' +
+    '<p class="day">' + esc(dayText(e.day) || e.day) + '</p>' +
+    '<p class="when">' + shortStamp(e.made) + ' 적음' + (e.edited ? ' · ' + shortStamp(e.edited) + ' 고침' : '') + '</p>' +
+    (e.text ? '<p class="txt">' + r.html + '</p>' : '') +
+    (ph.length ? '<ol class="shots">' + ph.map((f, i) => '<li><button type="button" class="shot" data-view="' + esc(e.id) + '" data-k="' + i + '" aria-label="' + (i + 1) + '번 사진 크게 보기">' +
+      '<img alt="' + esc(f.name) + '" data-media="' + esc(f.file) + '">' + (ph.length > 1 ? '<span class="num">' + (i + 1) + '</span>' : '') + '</button></li>').join('') + '</ol>' : '') +
+    vd.map(f => '<video controls playsinline preload="metadata" data-media="' + esc(f.file) + '"></video>').join('') +
+    r.vids.map(ytBtn).join('') +
+    other.map(u => '<p class="txt"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + '</a></p>').join('') +
+    (hist.length ? '<details class="old"><summary>고치기 전 것 ' + hist.length + '개</summary>' + hist.map(h =>
+      '<p>' + esc(h.at) + (h.day && h.day !== e.day ? ' · 있었던 날 ' + esc(dayText(h.day)) : '') + '\n' + esc(h.text || '') +
+      (h.files || []).map(f => '\n[' + (f.kind === 'video' ? '영상' : '사진') + '] ' + esc(f.name)).join('') + (h.links || []).map(u => '\n' + esc(u)).join('') + '</p>').join('') + '</details>' : '') +
+    (asking === e.id
+      ? '<div class="ask"><p>이 기록을 지울까요? 지우면 되살릴 수 없어요.' + (fs.length ? ' 넣은 사진과 영상도 같이 지워져요.' : '') + '</p><div class="btns"><button type="button" class="btn small del" data-yes="' + esc(e.id) + '">지우기</button><button type="button" class="btn small" data-no="1">그만두기</button></div></div>'
+      : '<div class="btns"><button type="button" class="btn small" data-edit="' + esc(e.id) + '">고치기</button><button type="button" class="btn small del" data-del="' + esc(e.id) + '">지우기</button></div>') +
+    '</li>';
+}
+const findText = e => [e.text, e.day, dayText(e.day)].concat(e.links || [], (e.files || []).map(f => f.name)).join(' ').toLowerCase();
+function drawList() {
+  const q = $('find').value.trim().toLowerCase();
+  const list = q ? ENTRIES.filter(e => findText(e).includes(q)) : ENTRIES;
+  $('find').hidden = ENTRIES.length < 2 && !q;
+  $('listCount').textContent = ENTRIES.length ? (q ? list.length + '개 / 모두 ' : '') + ENTRIES.length + '개' : '';
+  $('entries').innerHTML = list.map(entryHtml).join('');
+  $('empty').hidden = !!list.length;
+  $('empty').innerHTML = !loaded ? '살펴보는 중이에요…' : ENTRIES.length ? '\'' + esc(q) + '\'이(가) 들어간 것이 없어요.' : '아직 모은 것이 없어요.<br><a href="#write">적기</a>에서 적어 보세요.';
+  fillMedia($('entries'));
+}
+async function fillMedia(root) {
+  for (const el of root.querySelectorAll('[data-media]:not([src])')) {
+    const u = await urlOf(el.dataset.media);
+    if (u) el.src = u;
+  }
+}
+$('find').addEventListener('input', drawList);
+function playYt(b) {
+  const f = document.createElement('iframe');
+  f.className = 'ytf';
+  f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&playsinline=1' + (+b.dataset.start ? '&start=' + b.dataset.start : '');
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.allowFullscreen = true;
+  f.title = '유튜브 영상';
+  b.replaceWith(f);
+}
+$('entries').addEventListener('click', async e => {
+  const t = e.target.closest('[data-edit],[data-del],[data-yes],[data-no],[data-view],[data-yt]');
+  if (!t) return;
+  if (t.dataset.yt) return playYt(t);
+  if (t.dataset.view) return openViewer(t.dataset.view, +t.dataset.k);
+  if (t.dataset.edit) return startEdit(t.dataset.edit);
+  if (t.dataset.del) { asking = t.dataset.del; drawList(); const y = document.querySelector('[data-yes]'); if (y) y.focus(); return; }
+  if (t.dataset.no) { const id = asking; asking = null; drawList(); const b = document.querySelector('[data-del="' + id + '"]'); if (b) b.focus(); return; }
+  if (t.dataset.yes) {
+    t.disabled = true;
+    try {
+      await S.deleteEntry(t.dataset.yes);
+      if (editing && editing.id === t.dataset.yes) { letGo(editing); editing = null; drawForm(); }
+      asking = null;
+      await load();
+      toast('지웠어요.');
+    } catch (err) { t.disabled = false; toast('지우지 못했어요. 다시 눌러 보세요.'); }
+  }
+});
+
+/* 사진 크게 보기 */
+let vList = [], vAt = 0, vFrom = null;
+async function openViewer(id, k) {
+  const e = ENTRIES.find(x => x.id === id);
+  if (!e) return;
+  vList = (e.files || []).filter(f => f.kind !== 'video'); vAt = k; vFrom = document.activeElement;
+  $('viewer').hidden = false;
+  await vShow();
+  $('vClose').focus();
+}
+async function vShow() {
+  const f = vList[vAt];
+  $('vImg').src = f ? await urlOf(f.file) : '';
+  $('vImg').alt = f ? f.name : '';
+  $('vNum').textContent = vList.length > 1 ? (vAt + 1) + ' / ' + vList.length : '';
+  $('vPrev').disabled = vAt <= 0; $('vNext').disabled = vAt >= vList.length - 1;
+}
+const vClose = () => { $('viewer').hidden = true; $('vImg').removeAttribute('src'); if (vFrom) vFrom.focus(); };
+$('vClose').addEventListener('click', vClose);
+$('vPrev').addEventListener('click', () => { if (vAt > 0) { vAt--; vShow(); } });
+$('vNext').addEventListener('click', () => { if (vAt < vList.length - 1) { vAt++; vShow(); } });
+$('viewer').addEventListener('click', e => { if (e.target === $('viewer') || e.target.classList.contains('imgbox')) vClose(); });
+document.addEventListener('keydown', e => {
+  if ($('viewer').hidden) return;
+  if (e.key === 'Escape') vClose();
+  else if (e.key === 'ArrowLeft') $('vPrev').click();
+  else if (e.key === 'ArrowRight') $('vNext').click();
+});
+
+/* ==================== 내보내기 ==================== */
+let made = null;   /* 만들어 둔 파일: { file, keys } */
+function choose() {   /* 보낼 것: 아직 안 내보낸 것만, 또는 모두(오래된 것부터) */
+  const every = $('all').checked;
+  const entries = ENTRIES.filter(e => every || UNSENT.has('e:' + e.id)).slice().reverse();
+  const names = Array.from(S.usedBy(entries)).filter(n => MEDIA.has(n));
+  const bytes = names.reduce((s, n) => s + MEDIA.get(n), 0);
+  return { entries, names, bytes, keys: entries.map(e => 'e:' + e.id) };
+}
+function drawSend() {
+  if (!loaded) return;
+  const p = choose(), every = $('all').checked;
+  $('now').innerHTML = p.entries.length
+    ? (every ? '내보낼 것(모두)' : '아직 안 내보낸 것') + ': 모은 것 ' + p.entries.length + '개' + (p.names.length ? ' · 사진·영상 ' + p.names.length + '개' : '') +
+      ' <small>(파일 크기 약 ' + size(p.bytes * 4 / 3 + 2048 + JSON.stringify(p.entries).length) + ')</small>'
+    : every ? '아직 모은 것이 없어요.' : '새로 내보낼 것이 없어요. 전에 내보낸 것도 넣으려면 아래 \'모두 넣기\'를 눌러 주세요.';
+  $('share').disabled = $('saveFile').disabled = $('text2').disabled = !p.entries.length;
+  let all = 0;
+  MEDIA.forEach(v => { all += v; });
+  const last = keep.get(LAST);
+  $('kept').innerHTML = '모은 것 ' + ENTRIES.length + '개 · 사진·영상 ' + MEDIA.size + '개' + (MEDIA.size ? ' <small>(약 ' + size(all) + ')</small>' : '') +
+    '<br><small>' + (last ? '마지막으로 내보낸 때: ' + esc(last) : '아직 내보낸 적이 없어요.') + '</small><span id="room"></span>';
+  if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(s => {
+    const el = $('room');
+    if (el && s.quota) el.innerHTML = '<br><small>휴대폰에 더 모을 수 있는 공간: 약 ' + size(Math.max(0, s.quota - s.usage)) + '</small>';
+  }).catch(() => {});
+}
+const say2 = (t, bad) => { $('say2').textContent = t; $('say2').classList.toggle('bad', !!bad); };
+
+/* 파일 만들기: 글은 그대로, 사진·영상은 글자로 바꿔서(base64) 파일 하나에. 어디로든 보낼 수 있게 글 파일(.txt)로 만든다 */
+const CH = 3 * 1024 * 1024;   /* 3의 배수로 잘라야 이어 붙인 글자가 맞는다 */
+async function makeFile(p) {
+  const now = new Date();
+  const head = JSON.stringify({ app:'건강이 취미입니다', what:'휴대폰에서 모은 것', v:2, made:S.stamp(now), entries:p.entries });
+  const parts = [head.slice(0, -1) + ',"media":{'];
+  let first = true;
+  for (const name of p.names) {
+    const m = await S.getMedia(name);
+    if (!m || !m.blob) continue;
+    parts.push((first ? '' : ',') + JSON.stringify(name) + ':"');
+    first = false;
+    for (let o = 0; o < m.blob.size; o += CH) {
+      const buf = new Uint8Array(await m.blob.slice(o, o + CH).arrayBuffer());
+      let s = '';
+      for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      parts.push(new Blob([btoa(s)]));
+    }
+    parts.push('"');
+  }
+  parts.push('}}');
+  return new File(parts, '건강 기록 모은 것 ' + S.stamp(now).replace(':', '') + '.txt', { type:'text/plain' });
+}
+function download(f) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(f);
+  a.download = f.name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+}
+async function done(msg) {   /* 내보낸 것으로 표시하고 다시 센다 */
+  const keys = made.keys;
+  made = null;
+  $('againBox').hidden = true;
+  try { await S.markSent(keys); keep.set(LAST, S.stamp(new Date())); } catch (e) {}
+  await load();
+  say2(msg);
+}
+async function share() {
+  const f = made.file;
+  if (!(navigator.canShare && navigator.canShare({ files:[f] }))) {
+    download(f);
+    return done('이 휴대폰은 바로 보내기가 안 돼서 파일로 저장했어요. 저장한 파일을 카카오톡이나 메일로 보내 두세요.');
+  }
+  try {
+    await navigator.share({ files:[f], title:'건강 기록' });
+    await done('보냈어요.');
+  } catch (e) {
+    if (e && e.name === 'AbortError') { say2('보내기를 그만두었어요. 다시 누르면 보낼 수 있어요.'); $('againBox').hidden = false; return; }
+    if (e && e.name === 'NotAllowedError') { say2('파일을 다 만들었어요. 아래 \'보내기\'를 한 번 더 눌러 주세요.'); $('againBox').hidden = false; return; }
+    download(f);
+    await done('바로 보내지 못해서 파일로 저장했어요. 저장한 파일을 카카오톡이나 메일로 보내 두세요.');
+  }
+}
+async function makeAnd(saveOnly) {
+  const p = choose();
+  if (!p.entries.length) return;
+  const bs = [$('share'), $('saveFile')];
+  bs.forEach(b => b.disabled = true);
+  $('againBox').hidden = true;
+  say2('파일을 만드는 중이에요…');
+  try {
+    made = { file: await makeFile(p), keys: p.keys };
+    if (saveOnly) { download(made.file); await done('파일로 저장했어요. 휴대폰의 \'다운로드\' 폴더에 있어요.'); }
+    else await share();
+  } catch (e) { made = null; say2('파일을 만들지 못했어요. 다시 눌러 보세요.', true); }
+  bs.forEach(b => b.disabled = false);
+  drawSend();
+}
+$('share').addEventListener('click', () => makeAnd(false));
+$('saveFile').addEventListener('click', () => makeAnd(true));
+$('again').addEventListener('click', () => { if (made) share(); });
+$('all').addEventListener('change', () => { made = null; $('againBox').hidden = true; say2(''); drawSend(); });
+
+/* 글로 보내기 */
+function textOf(p) {
+  const L = ['[건강이 취미입니다. 모은 것 ' + p.entries.length + '개] ' + S.stamp(new Date())];
+  p.entries.forEach(e => {
+    L.push('', '■ ' + (dayText(e.day) || e.day) + ' (' + e.made + ' 적음' + (e.edited ? ', ' + e.edited + ' 고침' : '') + ')');
+    if (e.text) e.text.split('\n').forEach(l => L.push(l));
+    (e.links || []).forEach(u => L.push(u));
+    const fs = e.files || [], ph = fs.filter(f => f.kind !== 'video').length, vd = fs.length - ph;
+    if (fs.length) L.push('(' + [ph ? '사진 ' + ph + '장' : '', vd ? '영상 ' + vd + '개' : ''].filter(Boolean).join(', ') + ': 글로 보낼 때는 빠져요)');
+  });
+  return L.join('\n');
+}
+$('text2').addEventListener('click', async () => {
+  const p = choose();
+  if (!p.entries.length) return;
+  const t = textOf(p), out = $('out'), say3 = s => { $('say3').textContent = s; };
+  out.value = t;
+  if (navigator.share) {
+    try { await navigator.share({ title:'건강 기록', text:t }); say3('보냈어요.'); return; }
+    catch (e) { if (e && e.name === 'AbortError') { say3('보내기를 그만두었어요.'); return; } }
+  }
+  out.hidden = false;
+  try { await navigator.clipboard.writeText(t); say3('글을 복사했어요. 카카오톡이나 메모에 붙여 넣어 주세요.'); }
+  catch (e) { out.select(); say3('아래 글을 길게 눌러 복사해 주세요.'); }
+});
+
+/* 내보낸 파일 다시 넣기 */
+$('restore').addEventListener('change', async ev => {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  const say4 = (t, bad) => { $('say4').textContent = t; $('say4').classList.toggle('bad', !!bad); };
+  say4('넣는 중이에요…');
+  try {
+    let d = null;
+    try { d = JSON.parse(await file.text()); } catch (e) { throw new Error('이 앱의 \'내보내기\'로 만든 파일이 아니에요'); }
+    const got = await S.restore(d);
+    await load();
+    say4(got.entries ? '모은 것 ' + got.entries + '개' + (got.media ? '와 사진·영상 ' + got.media + '개' : '') + '를 다시 넣었어요.' + (got.same ? ' (이미 있던 ' + got.same + '개는 건너뜀)' : '')
+      : '새로 들어온 것이 없어요. 파일에 든 것이 모두 이미 있어요.');
+  } catch (e) { say4((e && e.message) || '넣지 못했어요.', true); }
+});
+
+/* ==================== 앱으로 깔기, 일꾼 ==================== */
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let prompt0 = null;
+function bar(text, act) {
+  if (installed || keep.get(HINT) || document.querySelector('.hint-bar')) return;
+  const b = document.createElement('div');
+  b.className = 'hint-bar';
+  b.setAttribute('role', 'status');
+  b.innerHTML = '<p>' + text + '</p>' + (act ? '<button type="button" class="go">깔기</button>' : '') + '<button type="button" class="x2" aria-label="안내 닫기">×</button>';
+  b.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.classList.contains('go')) act();
+    keep.set(HINT, '1');
+    b.remove();
+    document.documentElement.classList.remove('has-hint');
+  });
+  document.body.appendChild(b);
+  document.documentElement.classList.add('has-hint');
+}
+const installNow = () => { if (prompt0) { prompt0.prompt(); prompt0 = null; $('installBox').hidden = true; } };
+if (!installed) {
+  $('install').hidden = false;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt0 = e; $('installBox').hidden = false; bar('홈 화면에 깔면 앱처럼 열 수 있어요.', installNow); });
+  window.addEventListener('appinstalled', () => { $('install').hidden = true; const b = document.querySelector('.hint-bar'); if (b) b.remove(); });
+  $('installBtn').addEventListener('click', installNow);
+  if (ios) bar('사파리 아래쪽 공유 버튼(네모에 화살표)을 누르고 \'홈 화면에 추가\'를 누르면 앱처럼 깔려요.');
+}
+/* 일꾼: 화면 파일을 담아 두어 인터넷이 없어도 열리게 한다(https 주소에서만 된다) */
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* 휴대폰이 공간이 모자랄 때 이 앱의 저장소를 함부로 비우지 않게 부탁해 둔다 */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist(); }).catch(() => {});
+
+show();
+drawForm();
+drawList();
+load();
+</script>
+</body>
+</html>
