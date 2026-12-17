@@ -1301,7 +1301,7 @@ async function aiRun() {
   aiBusy = true; clearTimeout(aiLater); aiWhy = { t: '', g: '' }; drawAi();
   let again = false;
   try {
-    /* 1) 이름표(ChatGPT) */
+    /* 1) 이름표(제미나이) */
     let todo;
     while (aiCan() && !aiStop().t && !aiHold().t && (todo = aiTodo()).length) {
       const id = todo[0], e = ENTRIES.find(x => x.id === id);
@@ -1326,12 +1326,21 @@ async function aiRun() {
     while (aiCan() && !aiStop().g && !aiHold().g && (gt = gTodo()).length) {
       const job = gt[0], cut = job.indexOf('|'), id = job.slice(0, cut), vid = job.slice(cut + 1), e = ENTRIES.find(x => x.id === id);
       if (!needsGuide(e, vid)) { setGTodo(gTodo().filter(x => x !== job)); continue; }
+      /* 같은 영상을 다른 기록에서 이미 정리했으면 그것을 그대로 쓴다(서버에 묻지 않는다) */
+      const mine = ENTRIES.map(x => x.id !== id && x.guides && S.guideOne(x.guides[vid])).find(Boolean);
+      if (mine) {
+        const ok = await S.setGuide(id, vid, mine);
+        if (ok && id === aiFreshG) { aiFreshG = null; toast('🎬 전에 정리한 영상이라 바로 넣었어요: 따라 하기 ' + mine.steps.length + '장면.'); }
+        setGTodo(gTodo().filter(x => x !== job));
+        await load();
+        continue;
+      }
       aiNowG = job; drawAi(); drawList();
       try {
         const r = await AI.guide(vid);
         useNow(r);
         const ok = await S.setGuide(id, vid, r.guide);
-        if (ok && id === aiFreshG) { aiFreshG = null; toast('🎬 영상을 정리했어요: 따라 하기 ' + r.guide.steps.length + '장면. \'모은 것\'에서 볼 수 있어요.'); }
+        if (ok && id === aiFreshG) { aiFreshG = null; toast(r.again ? '🎬 전에 정리한 영상이라 바로 넣었어요: 따라 하기 ' + r.guide.steps.length + '장면.' : '🎬 영상을 정리했어요: 따라 하기 ' + r.guide.steps.length + '장면. \'모은 것\'에서 볼 수 있어요.'); }
       } catch (err) {
         const h = aiErr(err, 'g');
         if (h === 'skip') await S.setGuide(id, vid, { err: err.message });
@@ -1422,8 +1431,9 @@ async function drawDevs() {
   try {
     const d = await AI.list(), m = d.month;
     $('aiMonth').innerHTML = '이번 달(' + (+m.m.slice(5)) + '월): 이름표 ' + m.tn + '번 · 영상 정리 ' + m.gn + '개 · 약 ' + m.won.toLocaleString('ko-KR') + '원' +
+      (m.hn ? '<br><small>같은 영상이라 전에 정리한 것을 다시 쓴 것 ' + m.hn + '번(돈이 안 들었어요)</small>' : '') +
       '<br><small>오늘 모든 기기를 합친 영상 정리 ' + d.today.g + ' / ' + d.lim.all + '개 · 기기마다 하루 이름표 ' + d.lim.user.t + '개, 영상 ' + d.lim.user.g + '개까지(주인 기기는 이름표 ' + d.lim.owner.t + '개, 영상 ' + d.lim.owner.g + '개)' +
-      '<br>값은 대강이에요(1달러를 1,400원으로 셈). 정확한 값은 OpenAI·Google 사이트에서 봐 주세요.</small>';
+      '<br>값은 대강이에요(1달러를 1,400원으로 셈). 정확한 값은 Google AI Studio의 결제(Billing) 화면에서 봐 주세요.</small>';
     const wait = d.devices.filter(v => v.st === 'wait').length;
     $('aiDevs').innerHTML = d.devices.map(devHtml).join('') || '<li class="cue">아직 부탁한 기기가 없어요.</li>';
     $('aiAdmin').querySelector('summary').textContent = '👑 기기 허락하기 (주인만)' + (wait ? ' · 기다리는 기기 ' + wait + '개' : '');
