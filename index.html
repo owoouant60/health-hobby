@@ -370,6 +370,10 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 .where .linkbtn{font-size:18px;padding:0 4px}
 #caution{min-height:84px;font-size:20px}
 .caubox{display:grid;gap:6px;border:3px dashed var(--bad);border-radius:var(--r1);padding:8px 10px 10px;background:#fffafa}
+.readbox{margin:0;display:grid;gap:2px;background:#f3f8ff;border:3px solid #b9cfe8;border-radius:var(--r2);padding:5px 10px 7px}
+.readbox p{margin:0;font-size:18px;line-height:1.45}
+.readbox .rdh{font-size:15px;color:var(--ink2)}
+.readbox b{white-space:nowrap}
 .caution{margin:0;background:#fff2f2;border:3px solid var(--bad);border-radius:var(--r2);padding:4px 10px 6px;font-size:19px;line-height:1.4;white-space:pre-wrap}
 /* 넣을 곳 고르기 */
 .plnow{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
@@ -629,9 +633,12 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
     <details class="help" id="h-look"><summary>👀 구경하기</summary>
       <ul>
         <li>모아 둔 것을 몸 그림, 자세, 음식에 나눠서 보여 줘요.</li>
-        <li>저장하면 적은 글과 이름표를 보고 앱이 넣을 곳을 골라요. 예: '목이 뻐근해서 스트레칭을 했다' → 겉모습 › 목, 자세 › 스트레칭</li>
+        <li>저장하면 AI가 글을 적힌 그대로 읽고 😣 문제 · 🙋 한 것 · ✨ 달라진 것으로 나눈 뒤 넣을 곳을 골라요. 예: '목이 뻐근하고 머리가 지끈거렸다' → 근육 › 목 근육, 겉모습 › 머리</li>
+        <li>AI는 적히지 않은 원인이나 의학 지식으로 넣을 곳을 바꾸지 않아요. '뇌'라고 적으면 뇌에, '머리'라고 적으면 머리에 넣어요. 읽은 것은 기록을 열면 '🔎 AI가 글에서 찾은 것'에 보여요.</li>
+        <li>AI를 쓸 수 없을 때는 앱이 낱말을 보고 골라요(덜 정확해요). 예전에 적은 것은 'AI 도우미'의 'AI가 아직 안 읽은 것도 읽기'로 다시 읽게 할 수 있어요.</li>
         <li>그림에서 부위를 누르거나 그림 밑의 이름을 누르면 어디 있는지 알려 주고, 거기 넣은 것을 보여 줘요. 그림은 위쪽 줄을 옆으로 밀어서 골라요.</li>
         <li>넣을 곳이 틀리면 그 기록을 열고 '넣을 곳 고치기'를 눌러요. 한 번 고른 곳은 앱이 바꾸지 않아요.</li>
+        <li>고친 것은 AI가 다음에 고를 때 '이 사람은 이렇게 고른다'는 예로 같이 보여 줘요. 이렇게 모인 것은 나중에 이 앱만의 AI를 만들 때 공부거리가 돼요(보내기 파일에도 들어가요).</li>
         <li>넣을 곳을 못 찾은 것(기분, 수면 같은 것)은 모은 것에만 있어요. 지우거나 잃어버리는 것은 없어요.</li>
         <li>'✏️ 여기에 적기'를 누르면 그곳에 넣을 글을 바로 적을 수 있어요.</li>
       </ul>
@@ -902,20 +909,22 @@ let whereT = 0;
 function formPlaces(f) {
   if (Array.isArray(f.places)) return f.places.filter(okPlace);
   const o = f.orig, same = !!o && S.textKey(f.text) === S.textKey(o.text);
-  const auto = autoPlaces({ id: 'form', text: f.text, links: f.links, tags: same ? o.tags : [], tagOf: same ? o.tagOf : '', guides: o ? o.guides : null });
+  const auto = autoPlaces({ id: 'form', text: f.text, links: f.links, tags: same ? o.tags : [], tagOf: same ? o.tagOf : '', read: same ? o.read : null, guides: o ? o.guides : null });
   const out = [], seen = new Set();
   (f.pin ? [f.pin] : []).concat(auto).forEach(p => { const k = placeKey(p); if (okPlace(p) && !seen.has(k)) { seen.add(k); out.push(p); } });
   return out;
 }
 /* 저장할 때 넣을 곳: 고른 것(배열) 또는 undefined(앱이 고른다) */
-const formFinal = f => Array.isArray(f.places) ? f.places : f.pin ? formPlaces(f) : undefined;
+const formFinal = f => Array.isArray(f.places) ? f.places : undefined;
 function drawWhere() {
   const f = cur(), el = $('where'), has = !!(f.text.trim() || Array.isArray(f.places) || f.pin);
   el.hidden = !has;
   if (!has) return;
-  const list = formPlaces(f);
-  el.innerHTML = '📍 ' + (list.length ? '넣을 곳: <b>' + list.map(p => esc(placeLabel(p))).join('</b> · <b>') + '</b>' : '구경하기에 넣을 곳: 아직 없음') +
-    ' <button type="button" class="linkbtn" data-plpick="form">' + (list.length ? '고치기' : '고르기') + '</button>';
+  const list = formPlaces(f), ai = !Array.isArray(f.places) && readCan() && !aiOff('t') && f.text.trim();
+  /* AI가 읽을 수 있으면 낱말 짐작은 보여 주지 않는다(저장하면 AI가 글을 읽고 고른다) */
+  el.innerHTML = '📍 ' + (ai ? '넣을 곳: ' + (f.pin ? '<b>' + esc(placeLabel(f.pin)) + '</b> + ' : '') + '저장하면 AI가 글을 읽고 골라요'
+    : list.length ? '넣을 곳: <b>' + list.map(p => esc(placeLabel(p))).join('</b> · <b>') + '</b>' : '구경하기에 넣을 곳: 아직 없음') +
+    ' <button type="button" class="linkbtn" data-plpick="form">' + (list.length || ai ? '고치기' : '고르기') + '</button>';
 }
 $('day').addEventListener('change', e => { cur().day = e.target.value || S.ymd(new Date()); drawForm(); });
 $('linkRows').addEventListener('input', e => {
@@ -997,7 +1006,7 @@ $('save').addEventListener('click', async () => {
   const now = new Date();
   const items = f.photos.concat(f.videos).map(s => s.kept ? s.kept : { file: S.newMediaName(s.ext, now), name: s.name, blob: s.blob });
   try {
-    const e = await S.saveEntry({ id: f.id, day: f.day, text: f.text, links, items, caution: f.caution, places: formFinal(f) });
+    const e = await S.saveEntry({ id: f.id, day: f.day, text: f.text, links, items, caution: f.caution, places: formFinal(f), pin: f.id ? null : f.pin });
     if (f.id && f.placesReset && !Array.isArray(f.places)) await S.setPlaces(f.id, null);   /* '앱이 알아서 고르게 두기' */
     const q = aiQueue(e);   /* AI: 이름표와 영상 정리를 할 일에 넣는다 */
     if (q.t) aiFresh = e.id;
@@ -1013,9 +1022,10 @@ $('save').addEventListener('click', async () => {
       location.hash = '#list/' + encodeURIComponent(e.id);
     } else {
       const saved = ENTRIES.find(x => x.id === e.id) || e, pl = placesOf(saved);
-      const where = !pl.length ? ' 지금까지 ' + ENTRIES.length + '개 모았어요.' : pl.length > 2 ? ' 📍 ' + pl.length + '곳에 넣었어요 (' + pl.slice(0, 2).map(placeLabel).join(', ') + ' …).'
+      const reading = q.t && readCan() && !aiOff('t') && !Array.isArray(saved.places);   /* 넣을 곳은 AI가 읽고 나서 알린다 */
+      const where = reading ? ' 🔎 AI가 글을 읽고 넣을 곳을 골라요…' : !pl.length ? ' 지금까지 ' + ENTRIES.length + '개 모았어요.' : pl.length > 2 ? ' 📍 ' + pl.length + '곳에 넣었어요 (' + pl.slice(0, 2).map(placeLabel).join(', ') + ' …).'
         : ' 📍 ' + pl.map(placeLabel).join(', ') + '에 넣었어요.';
-      toast('모아 뒀어요.' + where + (q.t && !aiOff('t') ? ' 🏷️ 이름표를 붙이는 중…' : '') + (q.g ? (aiOff('g') ? ' 🎬 영상 정리는 주인이 쓰지 않게 해 두었어요.' : ' 🎬 영상도 정리해요.') : ''));
+      toast('모아 뒀어요.' + where + (q.t && !aiOff('t') && !reading ? ' 🏷️ 이름표를 붙이는 중…' : '') + (q.g ? (aiOff('g') ? ' 🎬 영상 정리는 주인이 쓰지 않게 해 두었어요.' : ' 🎬 영상도 정리해요.') : ''));
       window.scrollTo(0, 0);
     }
     if (q.t || q.g) aiRun();
@@ -1034,7 +1044,7 @@ function startEdit(id) {
   const fs = e.files || [], links = e.links || [];
   editing = { id: e.id, made: e.made, day: e.day, text: e.text || '', links: links.slice(0, MAX_LINKS),
     photos: fs.filter(x => x.kind !== 'video').map(x => ({ kept: x })), videos: fs.filter(x => x.kind === 'video').map(x => ({ kept: x })),
-    caution: e.caution || '', cauOpen: !!e.caution, pin: null, places: Array.isArray(e.places) ? S.placeList(e.places) : null, orig: e };
+    caution: e.caution || '', cauOpen: !!e.caution, pin: e.pin || null, places: Array.isArray(e.places) ? S.placeList(e.places) : null, orig: e };
   say('');
   location.hash = '#write';
   drawForm();
@@ -1090,12 +1100,22 @@ function shelfOf(w) {
   }
   return null;
 }
+/* 근육이 느끼는 말(뻐근하다, 결리다 …)이 붙은 부위는 그 부위의 근육으로. 겉모습 부위 → 근육 자리 */
+const FEEL = /^(뻐근|결리|결려|결림|결린|뭉치|뭉쳐|뭉친|뭉침|당기|당겨|당긴|땡기|땡겨|땡긴|쥐가|쥐났|쥐 ?나)/;
+const MUSCLE_OF = { neck: 'mneck', shoulder: 'mshoulder', chest: 'mchest', arm: 'marm', belly: 'mbelly' };
+/* 부위 이름 뒤에 붙어 한 낱말이 된 말(뇌기능, 목근육, 허리통증 …) */
+const PART_TAIL = /^(.+?)(근육|기능|운동|통증|건강|상태|부위|주변)(이랑|에서|으로|까지|이|가|은|는|을|를|도|에|의|만|과|와)?$/;
+/* 먹은 것: '○○을/를' 바로 뒤(두 낱말 안)에 먹다·마시다·섭취하다 … */
+const EAT = /^(먹|마시|마셔|마신|섭취|드시|드셔|드신|복용)/;
+const OBJ = /^(.+?)(을|를)$/;
 const LIMITS = { body: 4, pose: 3, food: 4 }, autoMemo = new Map();
 function autoPlaces(e) {
-  const tags = (S.tagged(e) ? e.tags || [] : []).concat(...Object.values(guidesOf(e)).map(g => g.tags || []));
-  const key = JSON.stringify([e.text || '', tags]), m = autoMemo.get(e.id);
+  const read = S.wasRead(e) ? e.read.items : null;   /* AI가 글을 읽었으면 그것으로 고르고, 낱말 짐작은 영상 정리 이름표에만 쓴다 */
+  const gtags = [].concat(...Object.values(guidesOf(e)).map(g => g.tags || []));
+  const tags = read ? gtags : (S.tagged(e) ? e.tags || [] : []).concat(gtags);
+  const key = JSON.stringify([e.text || '', tags, read]), m = autoMemo.get(e.id);
   if (m && m.key === key) return m.list;
-  const words = String(e.text || '').replace(/https?:\/\/\S+/g, ' ').split(SPLIT).concat(tags.join(' ').split(SPLIT)).filter(w => w && w.length <= 20);
+  const words = (read ? [] : String(e.text || '').replace(/https?:\/\/\S+/g, ' ').split(SPLIT)).concat(tags.join(' ').split(SPLIT)).filter(w => w && w.length <= 20);
   const out = [], at = new Map(), n = { body: 0, pose: 0, food: 0 };
   const add = p => {
     const k = p.to === 'body' ? placeKey(p) : p.to + '/' + p.kind;   /* 자세·음식은 종류마다 하나(이름이 있는 쪽) */
@@ -1104,21 +1124,71 @@ function autoPlaces(e) {
     if (n[p.to] >= LIMITS[p.to]) return;
     n[p.to]++; at.set(k, p); out.push(p);
   };
+  (read || []).forEach(x => { if (x.at && okPlace(x.at)) add(Object.assign({}, x.at)); });
+  const muscle = (b, feel) => feel && b.layer === 'skin' && MUSCLE_OF[b.part] ? { to: 'body', layer: 'muscle', part: MUSCLE_OF[b.part] } : { to: 'body', layer: b.layer, part: b.part };
   for (let i = 0; i < words.length; i++) {
-    const w = words[i], nx = words[i + 1];
-    if (nx) {   /* 두 낱말 이름(어깨 근육, 몸 전체 …) */
-      const j = JOSA.exec(nx), two = w + ' ' + (j ? j[1] : nx), q = SITE_.placeOf(two);
+    const w = words[i], nx = words[i + 1], feel = FEEL.test(nx || '') || FEEL.test(words[i + 2] || '');
+    if (nx) {   /* 두 낱말 이름(어깨 근육, 몸 전체 …). '목 근육'처럼 겉모습 부위 + 근육은 그 근육 */
+      const j = JOSA.exec(nx), tail = j ? j[1] : nx, two = w + ' ' + tail, q = SITE_.placeOf(two);
       if (q && q.word === two) { add({ to: 'body', layer: q.layer, part: q.part }); i++; continue; }
+      const b1 = tail === '근육' && bodyOf(w);
+      if (b1 && b1.layer === 'skin' && MUSCLE_OF[b1.part]) { add(muscle(b1, true)); i++; continue; }
     }
     const b = bodyOf(w);
-    if (b) { add({ to: 'body', layer: b.layer, part: b.part }); continue; }
+    if (b) { add(muscle(b, feel)); continue; }
+    const t = PART_TAIL.exec(w), q = t && SITE_.placeOf(t[1]);
+    if (q && q.word === t[1]) { add(muscle(q, t[2] === '근육' || feel)); continue; }
+    const o = OBJ.exec(w);
+    if (o && (EAT.test(nx || '') || (EAT.test(words[i + 2] || '') && !OBJ.test(nx || '')))) {
+      const name = o[1].length <= 12 ? o[1] : '';
+      add({ to: 'food', kind: SITE_.kindOf(null, 'food', o[1]), name });
+      continue;
+    }
     const x = shelfOf(w);
     if (x) add(x);
   }
   autoMemo.set(e.id, { key, list: out });
   return out;
 }
-const placesOf = e => (Array.isArray(e.places) ? e.places : autoPlaces(e)).filter(okPlace);
+/* 넣은 곳: 고른 것이 있으면 그것만. 없으면 '여기에 적기'로 정한 곳 + 앱(AI)이 고른 곳 */
+function placesOf(e) {
+  if (Array.isArray(e.places)) return e.places.filter(okPlace);
+  const out = [], seen = new Set();
+  (e.pin ? [e.pin] : []).concat(autoPlaces(e)).forEach(p => { const k = placeKey(p); if (okPlace(p) && !seen.has(k)) { seen.add(k); out.push(p); } });
+  return out;
+}
+/* ---------- AI가 글을 적힌 그대로 읽기(서버 5판부터) ----------
+   AI에게 넣을 곳 목록을 보내고, 글에 적힌 일(문제·한 것·달라진 것)마다 목록의 번호를 받는다 */
+const placeId = p => p.to === 'body' ? 'b:' + p.layer + (p.part ? ':' + p.part : '') : p.to[0] + ':' + p.kind;
+function idPlace(at, name) {
+  const m = /^([bpf]):([a-z]{2,12})(?::([a-z]{2,12}))?$/.exec(String(at || ''));
+  if (!m) return null;
+  const p = m[1] === 'b' ? { to: 'body', layer: m[2], part: m[3] || null }
+    : m[3] ? null : { to: m[1] === 'p' ? 'pose' : 'food', kind: m[2], name: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20) };
+  return p && okPlace(p) ? p : null;
+}
+const READ_LIST = (() => {
+  const a = [];
+  LK.LAYERS.forEach(L => {
+    a.push('b:' + L.id + ' = ' + L.name + ' 그림 전체' + (L.id === 'skin' ? '(피부·온몸)' : ''));
+    L.parts.forEach(q => a.push('b:' + L.id + ':' + q[0] + ' = ' + L.name + ' › ' + q[1]));
+  });
+  ['pose', 'food'].forEach(t => lkPics(t).forEach(K => a.push(t[0] + ':' + K.id + ' = ' + LK.AREA[t].name + ' › ' + K.name)));
+  return a.join('\n');
+})();
+const READ_K = { '문제': 'p', '한 것': 'd', '달라진 것': 'c' }, READ_NAME = { p: '😣 문제', d: '🙋 한 것', c: '✨ 달라진 것' };
+const readFrom = list => (Array.isArray(list) ? list : []).map(x => x && READ_K[x.kind] ? { k: READ_K[x.kind], s: String(x.say || '').slice(0, 40), at: idPlace(x.at, x.name) } : null).filter(x => x && x.s);
+/* 이 사람이 넣을 곳을 고친 기록(새것부터 8개): AI가 이 사람이 고르는 방식을 따라가게 예로 보낸다 */
+const readExamples = skip => ENTRIES.filter(e => e.id !== skip && Array.isArray(e.places) && String(e.text || '').trim()).slice(0, 8)
+  .map(e => ({ text: String(e.text).slice(0, 200), at: e.places.filter(okPlace).map(p => placeId(p) + (p.to !== 'body' && p.name ? '|' + p.name : '')) }));
+/* 기록 자세히 보기의 '🔎 AI가 글에서 찾은 것' */
+function readHtml(e) {
+  if (!S.wasRead(e) || !e.read.items.length) return '';
+  return '<div class="readbox"><p class="rdh">🔎 AI가 글에서 찾은 것</p>' + ['p', 'd', 'c'].map(k => {
+    const a = e.read.items.filter(x => x.k === k);
+    return a.length ? '<p><b>' + READ_NAME[k] + '</b> ' + a.map(x => esc(x.s)).join(' · ') + '</p>' : '';
+  }).join('') + '</div>';
+}
 /* 기록 자세히 보기의 '📍 넣은 곳' 줄 */
 function plHtml(e) {
   const pl = placesOf(e);
@@ -1328,7 +1398,7 @@ $('plSave').addEventListener('click', async () => {
   catch (err) { toast('바꾸지 못했어요. 다시 해 보세요. (이유: ' + why(err) + ')'); }
 });
 $('plAuto').addEventListener('click', async () => {
-  if (plFor === 'form') { const f = cur(); f.places = null; f.pin = null; if (editing) editing.placesReset = true; keepDraft(); drawWhere(); return closePl(); }
+  if (plFor === 'form') { const f = cur(); f.places = null; if (!editing) f.pin = null; else editing.placesReset = true; keepDraft(); drawWhere(); return closePl(); }
   const id = plFor;
   closePl();
   try { await S.setPlaces(id, null); await load(); toast('📍 앱이 알아서 고르게 했어요.'); }
@@ -1359,7 +1429,7 @@ function entryHtml(e) {
     '<p class="day">' + esc(dayText(e.day) || e.day) + '</p>' +
     '<p class="when">' + shortStamp(e.made) + ' 적음' + (e.edited ? ' · ' + shortStamp(e.edited) + ' 고침' : '') + '</p>' +
     tagHtml(e) + plHtml(e) +
-    (e.text ? '<p class="txt">' + r.html + '</p>' : '') +
+    (e.text ? '<p class="txt">' + r.html + '</p>' : '') + readHtml(e) +
     (e.caution ? '<p class="caution">⚠️ <b>주의할 점</b>\n' + esc(e.caution) + '</p>' : '') +
     (ph.length ? '<ol class="shots">' + ph.map((f, i) => '<li><button type="button" class="shot" data-view="' + esc(e.id) + '" data-k="' + i + '" aria-label="' + (i + 1) + '번 사진 크게 보기">' +
       '<img alt="' + esc(f.name) + '" data-media="' + esc(f.file) + '">' + (ph.length > 1 ? '<span class="num">' + (i + 1) + '</span>' : '') + '</button></li>').join('') + '</ol>' : '') +
@@ -2334,7 +2404,8 @@ const aiTodo = () => strList(AITODO), setTodo = v => setList(AITODO, v);
 const gTodo = () => strList(AIGTODO), setGTodo = v => setList(AIGTODO, v);
 let aiState = jget(AISTATE, null);   /* 이 기기 상태: { st: none|wait|ok|owner|no, name, code, use, lim, canOwner } */
 const aiCan = () => !!(AI.on() && aiState && (aiState.st === 'ok' || aiState.st === 'owner'));
-const needsTag = e => !!(e && String(e.text || '').trim() && !S.tagged(e));
+const readCan = () => Number(aiState && aiState.v) >= 5;   /* 서버 5판부터 글 읽기(넣을 곳 고르기)를 같이 한다 */
+const needsTag = e => !!(e && String(e.text || '').trim() && (!S.tagged(e) || (readCan() && !S.wasRead(e))));
 const needsGuide = (e, vid) => !!(e && S.vidsOf(e).includes(vid) && !(e.guides && e.guides[vid]));
 /* 저장한 것: 이름표와 영상 정리를 할 일에 넣는다 */
 function aiQueue(e) {
@@ -2365,7 +2436,7 @@ function knownTags() {
 const aiSay = (t, bad) => { $('aiSay').textContent = t; $('aiSay').classList.toggle('bad', !!bad); };
 function setState(d) {
   if (!d || !d.st) return;
-  aiState = { st: d.st, name: d.name || '', code: d.code || '', use: d.use || null, lim: d.lim || null, canOwner: !!d.canOwner };
+  aiState = { st: d.st, name: d.name || '', code: d.code || '', use: d.use || null, lim: d.lim || null, canOwner: !!d.canOwner, v: String(d.v || '') };
   jset(AISTATE, aiState);
   /* 주인이 한도를 늘렸으면(오늘 쓴 것보다 크면) '내일 이어서'를 풀어 바로 이어서 한다 */
   if (d.use && d.lim) { const h = aiHold(); let ch = false; ['t', 'g'].forEach(w => { if (h[w] && d.use[w] < d.lim[w]) { delete h[w]; ch = true; } }); if (ch) jset(AIHOLD, Object.keys(h).length ? h : null); }
@@ -2403,13 +2474,26 @@ async function aiRun() {
       const key = S.textKey(e.text);
       let ok = false;
       try {
-        const r = await AI.tags(e.text, knownTags());
+        const rc = readCan();
+        const r = await AI.tags(e.text, knownTags(), rc ? READ_LIST : '', rc ? readExamples(id) : []);
         useNow(r);
-        ok = await S.setTags(id, r.tags, key);   /* 그사이 글을 고쳤으면 false → 새 글로 다시 */
-        if (ok) { aiLast = { id, tags: r.tags }; if (id === aiFresh) { aiFresh = null; toast('🏷️ 이름표를 붙였어요: ' + (r.tags.length ? r.tags.map(t => '#' + t).join(' ') : '없음')); } }
+        const rd = Array.isArray(r.read) ? readFrom(r.read) : undefined;
+        ok = await S.setTags(id, r.tags, key, null, rd);   /* 그사이 글을 고쳤으면 false → 새 글로 다시 */
+        if (ok) {
+          aiLast = { id, tags: r.tags };
+          if (id === aiFresh) {
+            aiFresh = null;
+            if (!rd) toast('🏷️ 이름표를 붙였어요: ' + (r.tags.length ? r.tags.map(t => '#' + t).join(' ') : '없음'));
+            else if (Array.isArray(e.places)) toast('🔎 글을 읽었어요. 넣을 곳은 고른 그대로 둬요.');
+            else {
+              const pl = placesOf(Object.assign({}, e, { tags: r.tags, tagOf: key, read: { of: key, items: rd } }));
+              toast(pl.length ? '🔎 글을 읽고 넣을 곳을 골랐어요: 📍 ' + pl.map(placeLabel).join(' · ') : '🔎 글을 읽었어요. 구경하기에 넣을 곳은 없어서 모은 것에만 있어요.');
+            }
+          }
+        }
       } catch (err) {
         const h = aiErr(err, 't');
-        if (h === 'skip') ok = await S.setTags(id, [], key, err.message);
+        if (h === 'skip') ok = await S.setTags(id, [], key, err.message, readCan() ? [] : undefined);
         else { again = h === 'later'; break; }
       }
       if (ok) setTodo(aiTodo().filter(x => x !== id));
@@ -2513,7 +2597,7 @@ function drawAi() {
   $('aiAgain').hidden = !(can && (stop.t || stop.g));
   const oldT = can && !stop.t && !aiOff('t') && !aiBusy ? ENTRIES.filter(e => needsTag(e) && !aiTodo().includes(e.id)) : [];
   $('aiOld').hidden = !oldT.length;
-  if (oldT.length) $('aiOld').textContent = '이름표 없는 것 ' + oldT.length + '개도 붙이기';
+  if (oldT.length) $('aiOld').textContent = readCan() ? 'AI가 아직 안 읽은 것 ' + oldT.length + '개도 읽기' : '이름표 없는 것 ' + oldT.length + '개도 붙이기';
   const oldG = can && !stop.g && !aiOff('g') && !aiBusy ? oldGuides() : [];
   $('aiOldV').hidden = !oldG.length;
   if (oldG.length) $('aiOldV').textContent = '정리 안 한 유튜브 영상 ' + oldG.length + '개도 정리하기';
@@ -2528,7 +2612,7 @@ function aiLine(s, st, stop, hold) {
   if (st === 'no') return '· 🚫 이 기기는 쓰지 않아요';
   if (aiOff('t') && aiOff('g')) return '· 주인이 이 기기는 쓰지 않게 해 두었어요';
   const n = (aiOff('t') ? 0 : aiTodo().filter(id => needsTag(ENTRIES.find(x => x.id === id))).length) + (aiOff('g') ? 0 : waitingG().length);
-  return (stop.t || stop.g ? '· ⏸️ 멈췄어요 (눌러서 보기)' : aiNowG ? '· 🎬 영상 정리 중…' : aiBusy && n ? '· 🏷️ 이름표 붙이는 중…'
+  return (stop.t || stop.g ? '· ⏸️ 멈췄어요 (눌러서 보기)' : aiNowG ? '· 🎬 영상 정리 중…' : aiBusy && n ? (readCan() ? '· 🔎 글 읽는 중…' : '· 🏷️ 이름표 붙이는 중…')
     : (hold.t || hold.g) && n ? '· 오늘 쓸 만큼 다 써서 내일 이어서 해요' : n ? '· 기다리는 것 ' + n + '개' : '· ✅ 쓸 수 있어요') + (st === 'owner' ? ' 👑' : '');
 }
 /* 주인: 기기 허락하기 */

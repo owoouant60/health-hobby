@@ -63,6 +63,7 @@ const LAYERS = [
   { id:'muscle', tint:'#ffe6e3', color:'#f6a6a0',
     svg:
       base + face({ nose:true, mouth:true }) +
+      P('mneck', mir(sh('muscle', 'M89 101H97C97 106 98 111 99 116H90C89 111 89 106 89 101Z'))) +
       P('mchest', mir(sh('muscle', 'M98 122H74C68 130 66 140 68 148 78 156 92 154 98 148Z'))) +
       P('mshoulder', mir(sh('muscle', 'M68 115C58 117 52 124 49 136 54 142 61 140 66 134Z'))) +
       P('marm', mir(sh('muscle', 'M46 142C42 154 38 166 37 178 42 184 50 182 53 174 57 162 60 152 60 146 56 140 50 139 46 142Z'))) +

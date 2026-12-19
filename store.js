@@ -15,6 +15,9 @@
    주의할 점: entries 하나에 caution = 글(있을 때만). 글처럼 고치면 고치기 전 것이 남는다.
    넣은 곳(구경하기): entries 하나에 places = [{ to:'body', layer, part(없으면 null) } 또는 { to:'pose'|'food', kind, name }].
      사람이 고른 것만 저장한다. places가 없으면 화면이 글과 이름표를 보고 넣을 곳을 그때그때 고른다(빈 목록이면 구경하기에 넣지 않음).
+     pin: 구경하기의 '여기에 적기'로 적은 곳 하나(앱이 고르는 곳에 늘 더한다).
+     read: AI가 글을 적힌 그대로 읽은 것 { of: 글 표시, items: [{ k: 'p'(문제)|'d'(한 것)|'c'(달라진 것), s: 적힌 말, at: 넣을 곳|null }] }.
+       글을 고치면 맞지 않게 되어 쓰지 않는다. 사람이 고른 places와 같이 두면 나중에 AI가 얼마나 맞게 골랐는지 볼 수 있다.
 
    휴대폰마다 다른 점 두 가지를 피해 간다.
    1) 사진·영상을 파일(Blob) 그대로 넣지 못하는 곳이 있다(카카오톡 같은 앱 안의 브라우저 등).
@@ -135,6 +138,20 @@
     return out.slice(0, 5);
   };
   const tagged = e => !!(e && e.tagOf && e.tagOf === textKey(e.text));
+  /* AI가 글을 읽은 것 다듬기. 맞지 않으면 null */
+  const RK = ['p', 'd', 'c'];
+  function readOf(v) {
+    if (!v || typeof v !== 'object' || !TAGOF.test(String(v.of || ''))) return null;
+    const items = [];
+    (Array.isArray(v.items) ? v.items : []).forEach(x => {
+      if (!x || typeof x !== 'object' || !RK.includes(x.k) || items.length >= 12) return;
+      const s = one(x.s, 40);
+      if (s) items.push({ k: x.k, s, at: x.at ? placeList([x.at])[0] || null : null });
+    });
+    return { of: v.of, items };
+  }
+  const wasRead = e => !!(e && e.read && e.read.of && e.read.of === textKey(e.text));
+  const pinOf = v => v ? placeList([v])[0] || null : null;
 
   /* 유튜브: 주소 → 영상 번호(11자). 아니면 '' */
   function ytId(u) {
@@ -346,7 +363,7 @@
   }
 
   /* ---------- 모으기 ----------
-     d: { id(고칠 때), day, text, links, caution, places(고른 곳이 있을 때만), items: [{file, name, kind, blob?}] } — blob이 있는 것은 새로 넣는 파일 */
+     d: { id(고칠 때), day, text, links, caution, places(고른 곳이 있을 때만), pin(새로 적을 때 '여기에 적기'로 고른 곳), items: [{file, name, kind, blob?}] } — blob이 있는 것은 새로 넣는 파일 */
   async function saveEntry(d) {
     const now = new Date();
     const snap = await snapshot();
@@ -377,6 +394,8 @@
       if (d.id) throw named('고치려던 것을 찾지 못했어요', 'NotFound');
       out = Object.assign({ id: digits(now) + '-' + hex(3), made: stamp(now), edited: '', history: [] }, e);
       if (Array.isArray(d.places)) out.places = placeList(d.places);
+      const pin = pinOf(d.pin);
+      if (pin) out.pin = pin;
     }
     await writeWith(list, t => { t.objectStore('entries').put(out); t.objectStore('unsent').put(1, 'e:' + out.id); });
     await sweep();
@@ -389,7 +408,7 @@
   const markSent = keys => tx(['unsent'], 'readwrite', t => { keys.forEach(k => t.objectStore('unsent').delete(k)); });
   /* AI가 받아 온 이름표 넣기. 그사이 글을 고쳤으면(key가 다르면) 넣지 않고 false.
      err: 이름표를 못 붙인 이유(그 글은 다시 보내지 않는다) */
-  async function setTags(id, tags, key, err) {
+  async function setTags(id, tags, key, err, read) {
     let done = false;
     await tx(['entries', 'unsent'], 'readwrite', t => {
       const s = t.objectStore('entries');
@@ -398,6 +417,7 @@
         if (!e || textKey(e.text) !== key) return;
         e.tags = tagList(tags); e.tagOf = key;
         if (err) e.tagErr = String(err).slice(0, 200); else delete e.tagErr;
+        if (Array.isArray(read)) { const r = readOf({ of: key, items: read }); if (r) e.read = r; }
         s.put(e);
         t.objectStore('unsent').put(1, 'e:' + e.id);   /* 이름표가 붙은 것도 다음에 같이 내보낸다 */
         done = true;
@@ -575,7 +595,11 @@
       const cau = cleanCaution(x.caution);
       if (cau) e.caution = cau;
       if (Array.isArray(x.places)) e.places = placeList(x.places);
+      const xp = pinOf(x.pin);
+      if (xp) e.pin = xp;
       if (!e.text && !e.files.length && !e.links.length) continue;
+      const xr = readOf(x.read);
+      if (xr && xr.of === textKey(e.text)) e.read = xr;
       /* AI 이름표: 그 글에 맞는 것만 옮긴다 */
       if (TAGOF.test(String(x.tagOf || '')) && x.tagOf === textKey(e.text)) { e.tags = tagList(x.tags); e.tagOf = x.tagOf; }
       /* AI 영상 정리: 그 기록에 있는 영상의 것만 옮긴다 */
@@ -596,6 +620,9 @@
           if (sameAll && tagged(e) && !tagged(old)) { o = Object.assign({}, old, { tags: e.tags, tagOf: e.tagOf }); delete o.tagErr; }
           /* 이쪽에서 넣을 곳을 고르지 않았으면 그쪽에서 고른 곳을 받는다 */
           if (e.places && !Array.isArray(old.places)) o = Object.assign(o || Object.assign({}, old), { places: e.places });
+          if (e.pin && !old.pin) o = Object.assign(o || Object.assign({}, old), { pin: e.pin });
+          /* 이쪽에서 AI가 아직 안 읽었으면 그쪽에서 읽은 것을 받는다 */
+          if (e.read && !wasRead(old) && e.read.of === textKey(old.text)) o = Object.assign(o || Object.assign({}, old), { read: e.read });
           /* 이쪽에 없는 영상 정리(또는 못 했던 것)는 받는다 */
           const og = guideMap(old.guides, vidsOf(old), true), ov = vidsOf(old);
           let more = false;
@@ -615,6 +642,8 @@
         if (Object.keys(uP).length) e.pics = uP;
         if (Object.keys(uS).length) e.scripts = uS;
         if (!e.places && Array.isArray(old.places)) e.places = placeList(old.places);   /* 이 휴대폰에서 고른 넣을 곳은 남긴다 */
+        if (!e.pin && old.pin) e.pin = old.pin;
+        if (!e.read && wasRead(Object.assign({}, old, { text: e.text }))) e.read = old.read;   /* 글이 같으면 AI가 읽은 것도 남긴다 */
         const ob = binMap(Object.assign({}, old, { pics: e.pics }));   /* 이 휴대폰의 뺀 그림 보관함은 그대로 둔다 */
         if (ob.length) e.picsOut = ob;
       }
@@ -627,7 +656,7 @@
     return got;
   }
 
-  G.STORE = { MEDIA_TYPES, MAX_MEDIA, MAX_TEXT, mediaType, extOf, bufOf, newMediaName, pad, ymd, hm, stamp, usedBy,
+  G.STORE = { readOf, wasRead, MEDIA_TYPES, MAX_MEDIA, MAX_TEXT, mediaType, extOf, bufOf, newMediaName, pad, ymd, hm, stamp, usedBy,
     saveEntry, deleteEntry, getMedia, overview, markSent, restore, textKey, tagList, tagged, setTags,
     ytId, vidsOf, guideOne, guideMap, guideKeys, setGuide, picMap, picFiles, editPics, binMap, binPic, scriptMap, setScript, MAX_PICS, MAX_SCRIPT,
     placeList, setPlaces, MAX_CAUTION };

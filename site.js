@@ -8,7 +8,7 @@
 
   const LAYERS = [
     { id:'skin', name:'겉모습', parts:[['head','머리'],['hair','머리카락'],['eye','눈'],['nose','코'],['mouth','입'],['ear','귀'],['neck','목'],['shoulder','어깨'],['chest','가슴'],['belly','배'],['navel','배꼽'],['arm','팔'],['hand','손'],['leg','다리'],['knee','무릎'],['foot','발']] },
-    { id:'muscle', name:'근육', parts:[['mshoulder','어깨 근육'],['mchest','가슴 근육'],['marm','팔 근육'],['mbelly','배 근육'],['mthigh','허벅지 근육'],['mcalf','종아리 근육']] },
+    { id:'muscle', name:'근육', parts:[['mneck','목 근육'],['mshoulder','어깨 근육'],['mchest','가슴 근육'],['marm','팔 근육'],['mbelly','배 근육'],['mthigh','허벅지 근육'],['mcalf','종아리 근육']] },
     { id:'bone', name:'뼈', parts:[['skull','머리뼈'],['spine','등뼈'],['ribs','갈비뼈'],['hip','엉덩이뼈'],['armb','팔뼈'],['handb','손뼈'],['legb','다리뼈'],['kneeb','무릎뼈'],['footb','발뼈']] },
     { id:'circ', name:'심장과 핏줄', parts:[['heart','심장'],['vessel','핏줄']] },
     { id:'nerve', name:'뇌와 신경', parts:[['brain','뇌'],['nerves','신경']] },

@@ -70,7 +70,8 @@
     list: () => call('/admin/list'),
     set: (id, act) => call('/admin/set', { id, do: act }),
     lim: (id, t, g) => call('/admin/set', { id, do: 'lim', t, g }),   /* 기기마다 하루 한도(null이면 기본값) */
-    tags: (text, known) => call('/tags', { text, known }, 60000),
+    /* list: 넣을 곳 목록(서버 5판부터 글 읽기도 같이 한다), ex: 이 사람이 넣을 곳을 고친 기록 몇 개 */
+    tags: (text, known, list, ex) => call('/tags', list ? { text, known, list, ex: ex || [] } : { text, known }, 60000),
     guide: (vid, script) => script ? call('/guide', { vid, script }, 180000) : call('/guide', { vid }, 300000)   /* 영상은 보는 데 몇 분 걸릴 수 있다 */
   };
 })(self);
