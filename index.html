@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>건강이 취미입니다.</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#dff1fb">
@@ -30,7 +30,7 @@ h1,h2,strong{font-weight:700}
 [hidden]{display:none!important}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :focus-visible{outline:4px solid var(--pink);outline-offset:2px}
-.wrap{max-width:700px;margin:0 auto;padding:14px 14px 90px}
+.wrap{max-width:700px;margin:0 auto;padding:14px 14px calc(110px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .top h1{font-size:32px;margin:0;line-height:1.1}
 /* 제목 옆 '앱으로 깔기'(웹으로 열었을 때만) */
@@ -40,13 +40,15 @@ h1,h2,strong{font-weight:700}
 .sheet h2{margin:0;font-size:27px}
 .sheet ol{margin:0;padding-left:26px;font-size:20px;line-height:1.45;display:grid;gap:4px}
 .sheet .note{margin:0;font-size:18px;color:var(--ink2);background:#f3f6f8;border-radius:14px;padding:8px 10px}
-/* 세 칸을 오가는 메뉴 */
-.menu{display:flex;gap:6px;margin-left:auto}
-.menu a{border:3px solid var(--ink);border-radius:var(--r2);background:#fff;color:var(--ink);text-decoration:none;font-size:20px;line-height:1.1;padding:7px 12px 9px;white-space:nowrap;text-align:center}
-.menu a:hover{background:var(--sun2)}
-.menu a[aria-current=page]{background:var(--sun);box-shadow:2px 2px 0 var(--ink)}
-.menu .n{font-size:16px;color:var(--ink2)}
-@media (max-width:640px){.menu{width:100%;margin-left:0}.menu a{flex:1}}
+/* 아래 메뉴: 적기 · 모은 것 · 보내기 · 도움말(엄지로 누르기 쉽게 화면 아래에) */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#fff;border-top:3px solid var(--ink);padding:5px max(6px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+.tabbar a,.tabbar button{appearance:none;border:0;background:none;color:var(--ink);text-decoration:none;font-size:17px;line-height:1.1;padding:3px 2px 6px;display:grid;justify-items:center;gap:1px;border-radius:16px;cursor:pointer;position:relative;min-height:54px;align-content:center}
+.tabbar .ti{font-size:24px;line-height:1.15}
+.tabbar a[aria-current=page]{background:var(--sun)}
+.tabbar .n{position:absolute;top:1px;left:calc(50% + 9px);min-width:24px;height:22px;border-radius:11px;background:#fff;border:2px solid var(--ink);font-size:14px;line-height:18px;padding:0 5px;text-align:center}
+.tabbar .n:empty{display:none}
+.tabbar .n.new{background:var(--pink);color:#fff}
+body.typing .tabbar{display:none}
 .card{margin-top:12px;background:#fff;border:3px solid var(--ink);border-radius:30px 24px 28px 22px/24px 30px 22px 28px;padding:16px 14px;display:grid;gap:10px}
 .card:nth-of-type(even){border-radius:24px 30px 22px 28px/30px 22px 28px 24px}
 .card h2{font-size:27px;margin:0;line-height:1.2}
@@ -147,6 +149,25 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 .old summary{cursor:pointer}
 .old p{margin:6px 0 0;white-space:pre-wrap}
 .empty{margin:0;font-size:21px;color:var(--ink2);text-align:center;padding:20px 0}
+/* 목록에서는 짧은 카드, 누르면 자세히 */
+.lhead{display:grid;gap:10px}
+.en.mini{padding:0;gap:0;overflow:hidden}
+.enbtn{appearance:none;border:0;background:none;width:100%;text-align:left;display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;color:var(--ink)}
+.enbtn:hover{background:var(--sun2)}
+.emain{flex:1;min-width:0;display:grid;gap:3px}
+.eday{font-size:17px;color:var(--ink2);line-height:1.2}
+.etxt{font-size:21px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ebad{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:16px;color:var(--ink2);line-height:1.3}
+.ebad .bad{color:var(--bad)}
+.ebad .new{color:#c03a6b}
+.eth{flex:none;width:76px;height:76px;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#eef2f5;display:grid;place-items:center;font-size:30px}
+.eth img{width:100%;height:100%;object-fit:cover;display:block}
+.en.mini .tags{padding:0 12px 10px}
+.en.mini .tag{font-size:16px;min-height:30px}
+.more{text-align:center}
+.back{justify-self:start}
+.ytopen{justify-self:end;font-size:17px;color:var(--ink2)}
+
 .empty a{color:var(--ink)}
 
 /* ---------- 내보내기 ---------- */
@@ -189,10 +210,13 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 .fhow:empty{display:none}
 .follow .btns{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
 .follow .btns .btn{padding-left:6px;padding-right:6px;white-space:nowrap;min-width:0}
+.follow .ytopen{justify-self:start}
+.fall summary{font-size:19px;cursor:pointer;padding:4px 0}
+.fall .gsteps{margin-top:6px}
 /* 영상 그림 칸: 영상을 보다가 직접 캡처한 그림을 장면 사이사이에(＋ 칸 더하기, － 칸 빼기) */
 .grow{display:flex;gap:6px;align-items:center}
 .grow .gstep{flex:1;min-width:0}
-.grow .pm{width:40px;height:40px;font-size:22px}
+.grow .pm{width:36px;height:36px;font-size:20px;border-width:2px;background:#fff;color:var(--ink2)}
 .pics{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 2px}
 .pics .plabel{flex-basis:100%;margin:0;font-size:18px;line-height:1.3}
 .pic{position:relative;width:84px;height:84px;flex:none}
@@ -211,6 +235,14 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 .gfail{display:grid;gap:4px;border:3px dashed var(--ink2);border-radius:var(--r1);padding:8px 10px 10px;background:#fff}
 .gfail p{margin:0;font-size:19px;line-height:1.35}
 .gfail .gwhy{font-size:16px;color:var(--ink2);font-family:system-ui,sans-serif;font-weight:400;overflow-wrap:anywhere}
+.gfail details{font-size:17px;color:var(--ink2)}
+.gfail summary{cursor:pointer}
+/* 뺀 그림 보관함 */
+.bin{border:2px dashed var(--ink2);border-radius:var(--r2);padding:4px 10px 6px;background:#fff;font-size:18px}
+.bin summary{cursor:pointer;color:var(--ink2)}
+.bin ul{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:8px}
+.bin li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bin .pic{width:64px;height:64px}
 .pguide{background:#fbfdff}
 .gsum small{font-size:16px;color:var(--ink2)}
 .box{margin:0;background:var(--sun2);border:3px solid var(--ink);border-radius:var(--r2);padding:6px 12px 8px;font-size:21px}
@@ -222,16 +254,19 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 #out{min-height:0;font-size:18px}
 
 /* 사진 크게 보기 */
-.viewer{position:fixed;inset:0;z-index:50;background:rgba(30,36,44,.92);display:grid;grid-template-rows:auto 1fr auto;padding:10px}
+.viewer{position:fixed;inset:0;z-index:50;background:rgba(30,36,44,.92);display:grid;grid-template-rows:auto 1fr auto auto;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
 .viewer img{max-width:100%;max-height:100%;margin:auto;display:block;object-fit:contain;border-radius:10px;background:#fff}
 .viewer .vt{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:21px;padding:0 4px 8px}
 .viewer .vb{display:flex;justify-content:center;gap:16px;padding-top:8px}
-.viewer button{appearance:none;border:3px solid var(--ink);background:#fff;border-radius:50%;width:56px;height:56px;font-size:26px;cursor:pointer;padding:0 0 4px}
+.viewer button{appearance:none;border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:50%;width:56px;height:56px;font-size:26px;cursor:pointer;padding:0 0 4px}
 .viewer button:disabled{opacity:.35}
 .viewer .imgbox{min-height:0;display:flex}
+.viewer .vmove{display:flex;justify-content:center;align-items:center;gap:10px;padding-top:10px;color:#fff;font-size:18px;flex-wrap:wrap}
+.viewer .vmove button{width:auto;height:44px;border-radius:var(--r2);font-size:19px;padding:0 12px 3px}
+.viewer .vmove span{min-width:110px;text-align:center}
 
 /* 알림, 깔기 안내 */
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:60;background:var(--ink);color:#fff;border-radius:var(--r2);padding:8px 16px 10px;font-size:20px;transition:.2s;max-width:calc(100% - 24px);text-align:center;margin:0}
+.toast{position:fixed;left:50%;width:max-content;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:60;background:var(--ink);color:#fff;border-radius:var(--r2);padding:8px 16px 10px;font-size:20px;transition:.2s;max-width:calc(100% - 24px);text-align:center;margin:0}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .noimg{display:grid;place-items:center;align-content:center;width:100%;height:100%;min-height:80px;background:#eef2f5;color:var(--ink2);font-size:15px;line-height:1.25;text-align:center;padding:4px}
 .noimg small{font-size:12px}
@@ -242,6 +277,16 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 .inapp{margin-top:12px;background:#fff2f2;border:3px solid var(--bad);border-radius:var(--r1);padding:10px 12px 12px;display:grid;gap:8px;font-size:19px;line-height:1.4}
 .inapp p{margin:0}
 .why{margin:0;font-size:16px;color:var(--ink2);font-family:system-ui,sans-serif;font-weight:400;word-break:break-all}
+/* 도움말 */
+.help{border:3px solid var(--ink);border-radius:var(--r2);background:#fbfdff;padding:4px 12px 6px}
+.help summary{font-size:21px;cursor:pointer;padding:6px 0}
+.help ul,.help ol{margin:4px 0 8px;padding-left:24px;font-size:19px;line-height:1.45;display:grid;gap:4px}
+.help p{margin:4px 0;font-size:19px;line-height:1.45}
+.card.slim{padding:6px 14px}
+#helpSheet .fhead{position:sticky;top:-16px;z-index:1;background:#fff;padding:10px 0 6px;margin-top:-10px}
+#aiBox summary{font-size:20px;cursor:pointer;padding:6px 0;line-height:1.3}
+#aiLine{color:var(--ink2);font-size:18px}
+.help-s{font-size:20px;cursor:pointer;padding:6px 0}
 @media (max-width:520px){.top h1{font-size:28px}.card h2{font-size:25px}}
 </style>
 </head>
@@ -250,11 +295,6 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
   <header class="top">
     <h1>건강이 취미입니다.</h1>
     <button type="button" class="getapp" id="getApp" hidden>📲 앱으로 깔기</button>
-    <nav class="menu" aria-label="화면 고르기">
-      <a href="#write" data-v="write">적기</a>
-      <a href="#list" data-v="list">모은 것 <span class="n" id="tabCount"></span></a>
-      <a href="#send" data-v="send">내보내기</a>
-    </nav>
   </header>
 
   <!-- 앱으로 깔기 설명(제목 옆 단추를 누르면) -->
@@ -278,7 +318,7 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
   <main id="v-write">
     <section class="card">
       <h2 id="formTitle">있었던 일을 적어 두세요</h2>
-      <p class="cue" id="formCue">몸에서 느낀 것, 먹은 것, 해 본 것… 생각나는 대로 적으면 돼요. 나누는 건 나중에 해요.</p>
+      <p class="cue" id="formCue">생각나는 대로 적어요. 나누는 건 나중에 해요.</p>
       <label class="dayrow">있었던 날 <input type="date" id="day"> <small id="dayNote"></small></label>
       <label class="vh" for="text">적을 내용</label>
       <textarea id="text" maxlength="5000" placeholder="예: 아침에 꿀을 한 숟갈 먹었더니 속이 편했다."></textarea>
@@ -302,9 +342,11 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
     </section>
     <p class="count" id="countLine"></p>
 
-    <section class="card" id="aiCard">
-      <h2>🤖 AI 도우미</h2>
-      <p class="cue">저장하면 AI가 적은 글에 '두통', '음식' 같은 이름표를 붙여요. 유튜브 주소를 넣으면 AI가 영상을 보고 따라 하기 좋게 핵심 장면을 차례대로 정리해요. 적은 글은 고치지 않아요.</p>
+    <!-- AI 도우미: 평소에는 한 줄만, 누르면 펼쳐진다 -->
+    <section class="card slim" id="aiCard" hidden>
+      <details id="aiBox">
+      <summary>🤖 AI 도우미 <span id="aiLine">살펴보는 중…</span></summary>
+      <div class="aiset">
       <p class="box" id="aiNow">살펴보는 중이에요…</p>
       <div class="aiset" id="aiAskBox" hidden>
         <label>이 기기 이름 <input class="aikey" id="aiName" maxlength="20" autocomplete="off" placeholder="예: 엄마 휴대폰"></label>
@@ -327,17 +369,22 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
           <p class="cue">AI 서버를 만들 때 정한 주인 암호를 넣으면 이 기기가 주인 기기가 돼요. 주인 기기에서는 다른 기기를 허락하거나 멈출 수 있어요.</p>
         </div>
       </details>
-      <p class="cue" id="aiPriv" hidden>AI에는 적은 글(이름표)과 유튜브 영상 주소(영상 정리)만 가요. 사진과 영상 파일은 보내지 않아요.</p>
+      <button type="button" class="linkbtn" data-help="ai">AI가 하는 일 · AI에 가는 것 보기</button>
       <p class="say" id="aiSay" role="status"></p>
+      </div>
+      </details>
     </section>
   </main>
 
   <!-- ========== 모은 것 ========== -->
   <main id="v-list" hidden>
     <section class="card">
-      <h2>모은 것 <small id="listCount"></small></h2>
-      <label class="vh" for="find">찾기</label>
-      <input type="search" class="find" id="find" placeholder="찾을 낱말 (예: 꿀)" hidden>
+      <div class="lhead" id="listHead">
+        <h2>모은 것 <small id="listCount"></small></h2>
+        <label class="vh" for="find">찾기</label>
+        <input type="search" class="find" id="find" placeholder="찾을 낱말 (예: 꿀, #두통)" hidden>
+      </div>
+      <button type="button" class="btn small back" id="back" hidden>◀ 목록으로</button>
       <ul class="entries" id="entries"></ul>
       <p class="empty" id="empty" hidden></p>
     </section>
@@ -346,8 +393,8 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
   <!-- ========== 내보내기 ========== -->
   <main id="v-send" hidden>
     <section class="card">
-      <h2>모두 묶어서 보내기</h2>
-      <p class="cue">적은 글, 사진, 영상, 고치기 전 것까지 모두 압축 파일(.zip) 하나로 묶어요. 다른 휴대폰에서 이 파일을 넣으면 적은 그대로 다시 보여요. 컴퓨터 사이트의 '가져오기'에 넣으면 컴퓨터로 옮겨져요.</p>
+      <h2>📤 모두 묶어서 보내기</h2>
+      <p class="cue">모은 것을 파일 하나로 묶어 보내 두면 휴대폰을 잃어버려도 남아요.</p>
       <p class="box" id="now">살펴보는 중이에요…</p>
       <div class="btns"><button type="button" class="btn main" id="share">모두 묶어서 보내기</button></div>
       <div class="prog" id="prog" hidden>
@@ -358,33 +405,50 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
         <button type="button" class="linkbtn" id="saveMade" hidden>보내기 창이 안 열리면 → 휴대폰에 저장하기</button>
       </div>
       <p class="say" id="say2" role="status"></p>
-      <p class="cue">카카오톡 '나와의 채팅', 메일, 구글 드라이브에 보내 두면 휴대폰을 잃어버려도 남아요. 안드로이드처럼 압축 파일을 바로 보낼 수 없는 휴대폰은 '다운로드' 폴더에 저장한 뒤, 카카오톡에서 ＋ → 파일로 골라 보내요. 파일이 아주 커서 카카오톡으로 안 보내지면 그 파일을 구글 드라이브에 올려 주세요.</p>
+      <button type="button" class="linkbtn" data-help="send">어디로 보내면 좋을까요?</button>
     </section>
 
-    <section class="card">
-      <h2>이 휴대폰에 모인 것</h2>
-      <p class="box" id="kept">살펴보는 중이에요…</p>
-      <p class="warn">휴대폰을 잃어버리거나 앱을 지우면 여기 모인 것도 같이 사라져요. 가끔 파일로 내보내 두세요. 휴대폰에서 지운 것은 되살릴 수 없어요.</p>
+    <section class="card slim">
+      <details id="keptBox">
+        <summary class="help-s">📱 이 휴대폰에 모인 것</summary>
+        <div class="aiset">
+          <p class="box" id="kept">살펴보는 중이에요…</p>
+          <p class="warn">휴대폰을 잃어버리거나 앱을 지우면 여기 모인 것도 같이 사라져요. 가끔 보내 두세요.</p>
+        </div>
+      </details>
     </section>
 
-    <section class="card">
-      <h2>옮겨 온 파일 넣기</h2>
-      <p class="cue">다른 휴대폰에서 '모두 묶어서 보내기'로 만든 파일(.zip)을 그대로 넣으면 적은 그대로 다시 모여요. 압축은 풀지 않아도 돼요. 이 휴대폰에 이미 있는 것은 그대로 두고 합쳐요.</p>
+    <section class="card slim">
+      <details id="takeBox">
+      <summary class="help-s">📥 옮겨 온 파일 넣기</summary>
+      <div class="aiset">
+      <p class="cue">'모두 묶어서 보내기'로 만든 파일(.zip)을 그대로 골라요. 이미 있는 것은 그대로 두고 합쳐요.</p>
       <div class="inbox" id="inbox" hidden>
         <p id="inboxText"></p>
         <div class="btns"><button type="button" class="btn main" id="inboxGo">넣기</button><button type="button" class="btn small" id="inboxNo">버리기</button></div>
       </div>
       <div class="btns"><label class="btn"><input type="file" class="vh" id="restore" accept=".zip,application/zip,application/x-zip-compressed,.txt,text/plain">파일 고르기</label></div>
       <p class="say" id="say4" role="status"></p>
+      </div>
+      </details>
     </section>
 
   </main>
 </div>
 
+<!-- 아래 메뉴 -->
+<nav class="tabbar" aria-label="화면 고르기">
+  <a href="#write" data-v="write"><span class="ti" aria-hidden="true">✏️</span>적기</a>
+  <a href="#list" data-v="list"><span class="ti" aria-hidden="true">📚</span>모은 것<span class="n" id="tabCount"></span></a>
+  <a href="#send" data-v="send"><span class="ti" aria-hidden="true">📤</span>보내기</a>
+  <button type="button" id="helpBtn"><span class="ti" aria-hidden="true">❓</span>도움말</button>
+</nav>
+
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
   <div class="vt"><span id="vNum"></span><button type="button" id="vClose" aria-label="닫기">×</button></div>
   <div class="imgbox"><img id="vImg" alt=""></div>
   <div class="vb"><button type="button" id="vPrev" aria-label="앞 사진">‹</button><button type="button" id="vNext" aria-label="다음 사진">›</button></div>
+  <div class="vmove" id="vMove" hidden><button type="button" id="vUp">◀ 앞으로</button><span id="vWhere"></span><button type="button" id="vDown">뒤로 ▶</button></div>
 </div>
 <!-- 유튜브 영상 따라 하기: AI가 고른 장면을 차례대로 -->
 <div class="sheet follow" id="follow" hidden role="dialog" aria-modal="true" aria-labelledby="fTitle">
@@ -394,26 +458,108 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
     <p class="fnow"><b id="fNum"></b><span id="fTime"></span></p>
     <p class="ftext" id="fText"></p>
     <p class="fhow" id="fHow"></p>
-    <div id="fPics"></div>
     <div class="btns"><button type="button" class="btn" id="fPrev">◀ 앞</button><button type="button" class="btn main" id="fPlay">▶ 보기</button><button type="button" class="btn" id="fNext">다음 ▶</button></div>
-    <ol class="gsteps" id="fAll" aria-label="모든 장면"></ol>
-    <p class="note" id="fNote">AI가 영상을 보고 고른 장면이에요. 영상과 다르면 영상을 따라 주세요. 하다가 아프면 멈춰요.</p>
+    <a class="ytopen" id="fYt" href="#" target="_blank" rel="noopener noreferrer">↗ 유튜브에서 이 장면 열기</a>
+    <div id="fPics"></div>
+    <details class="fall"><summary id="fAllT">모든 장면</summary><ol class="gsteps" id="fAll" aria-label="모든 장면"></ol></details>
+    <p class="note" id="fNote">하다가 아프면 멈춰요.</p>
   </div>
 </div>
 <!-- 자막(스크립트)으로 정리하기: AI가 영상을 직접 보지 못할 때 -->
 <div class="sheet" id="scriptBox" hidden role="dialog" aria-modal="true" aria-labelledby="sTitle">
   <div class="in">
     <div class="fhead"><h2 id="sTitle">📝 자막으로 정리하기</h2><button type="button" class="x" id="sClose" aria-label="닫기">×</button></div>
-    <p class="cue">AI가 영상을 직접 보지 못할 때, 영상의 자막(스크립트) 글을 붙여 넣으면 그 글을 읽고 따라 할 장면을 정리해요.</p>
+    <p class="cue">영상의 자막 글을 붙여 넣으면 AI가 그 글로 장면을 정리해요. 복사는 컴퓨터에서 하면 쉬워요.</p>
     <ol class="steps">
-      <li>유튜브에서 영상 아래 설명을 펼치고 <b>'스크립트 표시'</b>를 눌러요.</li>
-      <li>나온 글을 모두 골라 복사해요. 휴대폰에서 고르기 어려우면 컴퓨터에서 복사해 휴대폰으로 보내도 돼요.</li>
-      <li>아래 칸에 붙여 넣고 <b>정리하기</b>를 눌러요. 0:15 같은 시간이 같이 있으면 장면 시간도 맞춰 줘요.</li>
+      <li><button type="button" class="linkbtn" id="sCopy">🔗 영상 주소 복사</button> → 카카오톡 '나와의 채팅'에 보내요.</li>
+      <li>컴퓨터에서 그 영상을 열고 설명 아래 <b>'스크립트 표시'</b> → 나온 글을 모두 복사해 '나와의 채팅'에 보내요.</li>
+      <li>휴대폰에서 그 글을 길게 눌러 복사하고, 아래 칸에 붙여 넣어요.</li>
     </ol>
+    <button type="button" class="linkbtn" data-help="script">자세한 방법 보기</button>
     <textarea id="sText" maxlength="30000" placeholder="여기에 자막 글을 붙여 넣으세요" aria-label="자막 글"></textarea>
     <p class="mnote" id="sCount"></p>
     <div class="btns"><button type="button" class="btn main" id="sGo">정리하기</button></div>
     <p class="say" id="sSay" role="status"></p>
+  </div>
+</div>
+<!-- 도움말: 긴 설명은 모두 여기에(아래 메뉴 '도움말') -->
+<div class="sheet" id="helpSheet" hidden role="dialog" aria-modal="true" aria-labelledby="helpT">
+  <div class="in">
+    <div class="fhead"><h2 id="helpT">❓ 도움말</h2><button type="button" class="x" id="helpClose" aria-label="닫기">×</button></div>
+    <p class="cue">궁금한 것을 눌러 보세요.</p>
+    <details class="help" id="h-write"><summary>✏️ 적기</summary>
+      <ul>
+        <li>몸에서 느낀 것, 먹은 것, 해 본 것을 생각나는 대로 적어요. 나누는 건 나중에 해요.</li>
+        <li>＋ 사진, ＋ 영상, ＋ 영상 주소로 같이 넣을 수 있어요. 영상 주소는 5개까지예요.</li>
+        <li>적다 만 글은 앱을 닫아도 남아 있어요.</li>
+        <li>모은 것을 고쳐도 고치기 전 것은 그대로 남아요.</li>
+      </ul>
+    </details>
+    <details class="help" id="h-list"><summary>📚 모은 것 보기</summary>
+      <ul>
+        <li>카드를 누르면 자세히 보여요. '◀ 목록으로'나 휴대폰의 뒤로 가기로 돌아와요.</li>
+        <li>찾기 칸에 낱말을 적으면 그 낱말이 든 것만 보여요. #이름표를 누르면 그 이름표가 붙은 것만 보여요.</li>
+        <li>카드의 표시: 📷 사진 · 🎥 영상 · 🎬 따라 하기 · 🖼️ 영상 그림 · ⏳ AI가 정리하는 중 · ⚠️ 영상 정리를 못 함 · 🆕 AI가 새로 정리했거나 못 한 것(열어 보면 사라져요)</li>
+        <li>지운 기록은 되살릴 수 없어요.</li>
+      </ul>
+    </details>
+    <details class="help" id="h-follow"><summary>🎬 영상 따라 하기 · 그림 칸</summary>
+      <ul>
+        <li>AI가 정리한 영상은 '▶ 따라 하기'를 누르면 장면을 하나씩 보여 줘요. '▶ 보기'를 누르면 그 장면 부분만 나와요.</li>
+        <li>영상이 안 나오면(나이 제한, 비공개 등) '↗ 유튜브에서 이 장면 열기'를 눌러요.</li>
+        <li>그림 칸: 장면 옆 ＋를 누르면 그 장면 밑에 칸이 생겨요. 빈 칸을 누르면 그림을 골라 넣어요. 여러 장을 한 번에 골라도 돼요.</li>
+        <li>화면 캡처: 영상을 멈추고 안드로이드는 <b>전원 + 소리 줄이기</b>, 아이폰은 <b>옆 단추 + 소리 키우기</b>(홈 단추가 있으면 홈 + 옆 단추)를 같이 눌러요.</li>
+        <li>순서 바꾸기: 그림을 눌러 크게 본 뒤 '◀ 앞으로', '뒤로 ▶'를 눌러요. 다른 장면 밑으로도 옮겨져요.</li>
+        <li>－를 누르면 그림을 빼요. 뺀 그림은 기록 안의 '🗑️ 뺀 그림'에서 되살릴 수 있어요. '완전히 지우기'를 눌러야 지워져요.</li>
+        <li>AI가 고른 장면은 영상과 조금 다를 수 있어요. 하다가 아프면 멈춰요.</li>
+      </ul>
+    </details>
+    <details class="help" id="h-script"><summary>📝 자막(스크립트) 복사하는 법</summary>
+      <p>AI가 영상을 직접 볼 수 없을 때(비공개, 나이 제한, 회원 전용 등) 자막 글로 장면을 정리할 수 있어요. 휴대폰의 유튜브 앱에서는 자막 글을 복사하기 어려워서, 컴퓨터에서 하는 것이 쉬워요.</p>
+      <ol>
+        <li>휴대폰: 그 영상의 '📝 자막으로 정리하기' → '🔗 영상 주소 복사'를 누르고, 카카오톡 '나와의 채팅'에 붙여 넣어 보내요.</li>
+        <li>컴퓨터: 카카오톡 '나와의 채팅'에서 그 주소를 눌러 영상을 열어요.</li>
+        <li>영상 아래 설명에서 '더보기'를 누르고 <b>'스크립트 표시'</b>를 눌러요. 옆에 자막 글이 나와요.</li>
+        <li>자막 글을 처음부터 끝까지 마우스로 끌어서 고르고 복사해요. (Ctrl + C, 또는 마우스 오른쪽 단추 → 복사)</li>
+        <li>컴퓨터 카카오톡 '나와의 채팅'에 붙여 넣어 보내요. (Ctrl + V)</li>
+        <li>휴대폰: 카카오톡에서 그 글을 길게 눌러 '복사'하고, 앱의 자막 칸에 붙여 넣은 뒤 '정리하기'를 눌러요.</li>
+      </ol>
+      <ul>
+        <li>0:15 같은 시간이 같이 있으면 장면 시간도 맞춰 줘요. 시간이 없어도 돼요.</li>
+        <li>붙여 넣은 자막은 그 기록에 남아요. 3만 자까지 넣을 수 있어요.</li>
+        <li>'스크립트 표시'가 없으면 그 영상에는 자막이 없는 거예요. 그때는 그림 칸에 화면을 캡처해서 넣어 주세요.</li>
+      </ul>
+    </details>
+    <details class="help" id="h-ai"><summary>🤖 AI 도우미</summary>
+      <ul>
+        <li>저장하면 AI가 적은 글에 '두통', '음식' 같은 이름표를 붙여요. 적은 글은 고치지 않아요.</li>
+        <li>유튜브 주소를 넣으면 AI가 영상을 보고 따라 하기 좋게 핵심 장면을 차례대로 정리해요. 몇 분 걸릴 수 있어요.</li>
+        <li>같은 영상은 한 번만 정리해요. 다른 기록에 또 넣으면 정리해 둔 것을 그대로 써요.</li>
+        <li>AI에는 적은 글과 유튜브 영상 주소(자막을 넣었으면 자막 글)만 가요. 사진과 영상 파일은 보내지 않아요.</li>
+        <li>AI는 주인이 허락한 기기에서만 써요. 'AI 도우미'를 펼쳐 '허락 받기'를 누르고, 나온 확인 번호를 주인에게 알려 주세요.</li>
+        <li>하루에 쓸 수 있는 만큼이 정해져 있어요. 다 쓰면 내일 이어서 해요.</li>
+      </ul>
+    </details>
+    <details class="help" id="h-send"><summary>📤 보내기 · 다른 곳으로 옮기기</summary>
+      <ul>
+        <li>'모두 묶어서 보내기'를 누르면 적은 글, 사진, 영상, 영상 그림, 고치기 전 것까지 압축 파일(.zip) 하나로 묶어요.</li>
+        <li>카카오톡 '나와의 채팅', 메일, 구글 드라이브에 보내 두면 휴대폰을 잃어버려도 남아요.</li>
+        <li>안드로이드는 압축 파일을 바로 보낼 수 없어서 '다운로드' 폴더에 저장해요. 카카오톡에서 ＋ → 파일로 골라 보내요.</li>
+        <li>파일이 아주 커서 카카오톡으로 안 보내지면 구글 드라이브에 올려 주세요.</li>
+        <li>다른 휴대폰: 이 앱을 열고 '📤 보내기' → '📥 옮겨 온 파일 넣기'에서 그 파일을 골라요. 압축은 풀지 않아도 돼요.</li>
+        <li>컴퓨터: 컴퓨터 사이트의 '가져오기'에 그 파일을 넣어요.</li>
+        <li>'🗑️ 뺀 그림'은 이 휴대폰에만 남고 파일에는 들어가지 않아요.</li>
+      </ul>
+    </details>
+    <details class="help" id="h-safe"><summary>🔒 모은 것 지키기</summary>
+      <ul>
+        <li>모은 것은 이 휴대폰 안에만 있어요. 휴대폰을 잃어버리거나 앱(브라우저 기록)을 지우면 같이 사라져요.</li>
+        <li>가끔 '모두 묶어서 보내기'로 보내 두세요.</li>
+        <li>홈 화면에 앱으로 깔아 두면 더 안전해요. 아이폰은 사파리에서 모은 것과 홈 화면 앱에서 모은 것이 따로일 수 있어요.</li>
+        <li>카카오톡 같은 앱 안에서 열면 거기 적은 것은 그 앱 안에만 남아요. 크롬이나 사파리로 열어 주세요.</li>
+      </ul>
+    </details>
+    <div class="btns"><button type="button" class="btn small" id="helpApp" hidden>📲 앱으로 깔기 안내</button><button type="button" class="btn" id="helpOk">닫기</button></div>
   </div>
 </div>
 <!-- 한 번 더 묻기(그림 빼기 등) -->
@@ -476,21 +622,38 @@ async function load() {
     return;
   }
   $('tabCount').textContent = ENTRIES.length ? ENTRIES.length : '';
-  $('countLine').innerHTML = ENTRIES.length ? '지금까지 모은 것 ' + ENTRIES.length + '개 · <a href="#list">모은 것 보기</a>' : '';
+  $('countLine').innerHTML = '';
   drawList();
   drawSend();
   drawAi();
 }
 
-/* ---------- 세 칸 오가기 ---------- */
+/* ---------- 세 칸 오가기(아래 메뉴). #list/기록번호 는 그 기록 자세히 보기 ---------- */
 const VIEWS = ['write', 'list', 'send'];
+const detailId = () => { const m = /^#list\/(.+)$/.exec(location.hash); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch (e) { return ''; } };
+let listY = 0, fromList = false, wasDetail = false;
 function show() {
-  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'write';
+  const h = location.hash.slice(1).split('/')[0], v = VIEWS.includes(h) ? h : 'write';
   VIEWS.forEach(k => { $('v-' + k).hidden = k !== v; });
-  document.querySelectorAll('.menu a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.tabbar a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (v === 'send') drawSend();
+  if (v === 'list') drawList();
 }
-window.addEventListener('hashchange', () => { show(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => {
+  const back = wasDetail && location.hash === '#list';   /* 자세히 보다가 목록으로 돌아오면 보던 자리로 */
+  show();
+  wasDetail = !!detailId();
+  if (wasDetail && !fromList) listY = 0;
+  if (!wasDetail) fromList = false;
+  window.scrollTo(0, back ? listY : 0);
+});
+/* 목록으로: 목록에서 들어왔으면 뒤로 가기(휴대폰의 뒤로 가기와 같게) */
+const goList = () => { if (fromList) history.back(); else location.hash = '#list'; };
+/* 글을 쓰는 동안(휴대폰 자판이 올라오면) 아래 메뉴는 숨긴다 */
+if (matchMedia('(pointer: coarse)').matches) {
+  document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('textarea, input:not([type]), input[type=text], input[type=url], input[type=search], input[type=password]')) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+}
 
 /* ==================== 적기 ==================== */
 const MAX_LINKS = 5;
@@ -522,12 +685,13 @@ function ytOf(u) {   /* 유튜브 주소면 영상 번호와 시작 시간(초) 
     return { id, start: t && m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0 };
   } catch (e) { return null; }
 }
+const ytUrl = (id, s) => 'https://www.youtube.com/watch?v=' + id + (s > 0 ? '&t=' + Math.floor(s) + 's' : '');
 const ytBtn = v => '<button type="button" class="yt" data-yt="' + v.id + '" data-start="' + v.start + '" style="background-image:url(https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg)"><span>▶ 영상 보기</span></button>';
 
 function drawForm() {
   const f = cur();
   $('formTitle').textContent = editing ? '모은 것 고치기' : '있었던 일을 적어 두세요';
-  $('formCue').textContent = editing ? editing.made + '에 적은 것을 고쳐요. 고치기 전 것도 남아요.' : '몸에서 느낀 것, 먹은 것, 해 본 것… 생각나는 대로 적으면 돼요. 나누는 건 나중에 해요.';
+  $('formCue').textContent = editing ? editing.made + '에 적은 것을 고쳐요. 고치기 전 것도 남아요.' : '생각나는 대로 적어요. 나누는 건 나중에 해요.';
   $('day').value = f.day;
   $('dayNote').textContent = f.day === S.ymd(new Date()) ? '오늘' : dayText(f.day);
   if ($('text').value !== f.text) $('text').value = f.text;
@@ -657,8 +821,7 @@ $('save').addEventListener('click', async () => {
     drawForm();
     if (was) {
       toast('고쳤어요. 고치기 전 것도 남아 있어요.' + (q.t ? ' 🏷️ 이름표도 다시 붙여요.' : '') + (q.g ? ' 🎬 영상도 정리해요.' : ''));
-      location.hash = '#list';
-      setTimeout(() => { const el = document.querySelector('.en[data-id="' + e.id + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }, 50);
+      location.hash = '#list/' + encodeURIComponent(e.id);
     } else { toast('모아 뒀어요. 지금까지 ' + ENTRIES.length + '개 모았어요.' + (q.t ? ' 🏷️ 이름표를 붙이는 중…' : '') + (q.g ? ' 🎬 영상도 정리해요.' : '')); window.scrollTo(0, 0); }
     if (q.t || q.g) aiRun();
   } catch (err) {
@@ -668,7 +831,7 @@ $('save').addEventListener('click', async () => {
   }
   busy = false; $('save').disabled = false;
 });
-$('cancel').addEventListener('click', () => { if (editing) { letGo(editing); editing = null; say(''); drawForm(); location.hash = '#list'; } });
+$('cancel').addEventListener('click', () => { if (editing) { const id = editing.id; letGo(editing); editing = null; say(''); drawForm(); location.hash = '#list/' + encodeURIComponent(id); } });
 function startEdit(id) {
   const e = ENTRIES.find(x => x.id === id);
   if (!e) return;
@@ -711,13 +874,13 @@ function entryHtml(e) {
     (ph.length ? '<ol class="shots">' + ph.map((f, i) => '<li><button type="button" class="shot" data-view="' + esc(e.id) + '" data-k="' + i + '" aria-label="' + (i + 1) + '번 사진 크게 보기">' +
       '<img alt="' + esc(f.name) + '" data-media="' + esc(f.file) + '">' + (ph.length > 1 ? '<span class="num">' + (i + 1) + '</span>' : '') + '</button></li>').join('') + '</ol>' : '') +
     vd.map(f => '<video controls playsinline preload="metadata" data-media="' + esc(f.file) + '"></video>').join('') +
-    r.vids.map(v => ytBtn(v) + guideHtml(e, v.id)).join('') + lostPics(e, r.vids) +
+    r.vids.map(v => ytBtn(v) + '<a class="ytopen" href="' + ytUrl(v.id, v.start) + '" target="_blank" rel="noopener noreferrer">↗ 유튜브에서 열기</a>' + guideHtml(e, v.id)).join('') + lostPics(e, r.vids) +
     other.map(u => '<p class="txt"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + '</a></p>').join('') +
     (hist.length ? '<details class="old"><summary>고치기 전 것 ' + hist.length + '개</summary>' + hist.map(h =>
       '<p>' + esc(h.at) + (h.day && h.day !== e.day ? ' · 있었던 날 ' + esc(dayText(h.day)) : '') + '\n' + esc(h.text || '') +
       (h.files || []).map(f => '\n[' + (f.kind === 'video' ? '영상' : '사진') + '] ' + esc(f.name)).join('') + (h.links || []).map(u => '\n' + esc(u)).join('') + '</p>').join('') + '</details>' : '') +
     (asking === e.id
-      ? '<div class="ask"><p>이 기록을 지울까요? 지우면 되살릴 수 없어요.' + (fs.length || S.picFiles(e).length ? ' 넣은 사진·영상·영상 그림도 같이 지워져요.' : '') + '</p><div class="btns"><button type="button" class="btn small del" data-yes="' + esc(e.id) + '">지우기</button><button type="button" class="btn small" data-no="1">그만두기</button></div></div>'
+      ? '<div class="ask"><p>이 기록을 지울까요? 지우면 되살릴 수 없어요.' + (fs.length || S.picFiles(e).length || S.binMap(e).length ? ' 넣은 사진·영상·영상 그림도 같이 지워져요.' : '') + '</p><div class="btns"><button type="button" class="btn small del" data-yes="' + esc(e.id) + '">지우기</button><button type="button" class="btn small" data-no="1">그만두기</button></div></div>'
       : '<div class="btns"><button type="button" class="btn small" data-edit="' + esc(e.id) + '">고치기</button><button type="button" class="btn small del" data-del="' + esc(e.id) + '">지우기</button></div>') +
     '</li>';
 }
@@ -770,42 +933,107 @@ function guideHtml(e, vid) {
       '<button type="button" class="pm plus"' + pAttr(e.id, vid, i) + ' data-pplus="1" aria-label="' + (i + 1) + '번 장면 밑에 그림 칸 더하기"' + (full ? ' disabled' : '') + '>＋</button></div>' +
       ((gs[i] || []).length ? strip(i, {}) : '') + '</li>').join('') + '</ol>' +
     pKeys(gs).filter(k => k >= n).map(k => strip(k, { plus: true })).join('') +
-    (picCount(gs) ? '' : '<p class="mnote">장면 옆 ＋를 누르면 그 장면 밑에 그림 칸이 생겨요. 영상을 멈추고 화면을 캡처해서 넣어 보세요.</p>') +
+    (picCount(gs) ? '' : '<p class="mnote">＋를 누르면 그 장면 밑에 캡처한 그림을 넣을 수 있어요.</p>') +
     '<div class="btns"><button type="button" class="btn small" data-follow="' + esc(e.id) + '" data-fv="' + esc(vid) + '" data-gk="0">▶ 처음부터 따라 하기</button>' +
-    (hasScript && aiCan() ? '<button type="button" class="linkbtn" data-script="' + esc(e.id) + '" data-fv="' + esc(vid) + '">📝 자막 보기·고치기</button>' : '') + '</div></div>';
+    (hasScript && aiCan() ? '<button type="button" class="linkbtn" data-script="' + esc(e.id) + '" data-fv="' + esc(vid) + '">📝 자막 보기·고치기</button>' : '') + '</div>' + binHtml(e, vid) + '</div>';
   /* 아직 정리한 것이 없을 때(못 했거나, 기다리거나, AI를 안 쓸 때): 그림 칸만 차례대로 */
   const keys = pKeys(gs);
   const pics = keys.length
     ? '<div class="guide pguide"><p class="gsum">📷 <b>영상 그림</b> <small>영상을 보다가 캡처한 화면을 차례대로 넣어 두세요</small></p>' + keys.map((k, j) => strip(k, { plus: j === keys.length - 1 })).join('') + '</div>'
     : '<button type="button" class="linkbtn"' + pAttr(e.id, vid, -1) + ' data-pplus="1">📷 영상 그림 칸 더하기 (캡처한 화면을 넣어요)</button>';
   let msg = '';
-  if (raw && raw.err) msg = '<div class="gfail"><p>🎬 영상을 정리하지 못했어요.</p><p>' + esc(raw.err) + '</p>' + (raw.why ? '<p class="gwhy">구글이 알려 준 말: ' + esc(raw.why) + '</p>' : '') +
-    (aiCan() ? '<p class="gwhy">자막(스크립트) 글을 붙여 넣으면 그 글로 장면을 정리할 수 있어요. 그림은 아래에서 직접 넣을 수 있어요.</p><div class="btns">' +
-      '<button type="button" class="btn small" data-script="' + esc(e.id) + '" data-fv="' + esc(vid) + '">📝 자막으로 정리하기</button>' +
-      '<button type="button" class="linkbtn" data-regen="' + esc(e.id) + '" data-fv="' + esc(vid) + '">' + (hasScript ? '자막으로 다시 해 보기' : '영상으로 다시 해 보기') + '</button></div>' : '') + '</div>';
+  if (raw && raw.err) msg = '<div class="gfail"><p>😢 <b>영상을 정리하지 못했어요.</b></p><p>' + esc(raw.err) + '</p>' +
+    (aiCan() ? '<div class="btns"><button type="button" class="btn small" data-script="' + esc(e.id) + '" data-fv="' + esc(vid) + '">📝 자막으로 정리하기</button></div>' : '') +
+    '<details><summary>자세히</summary>' +
+      (aiCan() ? '<p class="gwhy">영상의 자막 글을 붙여 넣으면 그 글로 장면을 정리할 수 있어요. 그림은 아래 칸에 직접 캡처해 넣을 수 있어요.</p>' : '') +
+      (raw.why ? '<p class="gwhy">구글이 알려 준 말: ' + esc(raw.why) + '</p>' : '') +
+      '<div class="btns"><button type="button" class="linkbtn" data-help="script">자막 복사하는 법</button>' +
+      (aiCan() ? '<button type="button" class="linkbtn" data-regen="' + esc(e.id) + '" data-fv="' + esc(vid) + '">' + (hasScript ? '자막으로 다시 해 보기' : '영상으로 다시 해 보기') + '</button>' : '') + '</div>' +
+    '</details></div>';
   else if (GTODO.has(e.id + '|' + vid) && aiCan()) msg = '<p class="tagwait">🎬 ' + (aiStop().g ? '영상 정리를 기다리는 중이에요. (적기 칸 아래 \'AI 도우미\'를 봐 주세요)' : aiHold().g ? '오늘 정리할 수 있는 영상을 다 써서 내일 이어서 해요.' :
     navigator.onLine === false ? '인터넷이 되면 영상을 정리해요.' : aiNowG === e.id + '|' + vid ? (hasScript ? 'AI가 자막을 읽고 정리하는 중이에요…' : 'AI가 영상을 보고 정리하는 중이에요… 몇 분 걸릴 수 있어요.') : '영상 정리를 기다리는 중이에요.') + '</p>';
-  return msg + pics;
+  return msg + pics + binHtml(e, vid);
+}
+/* 뺀 그림 보관함(그 영상의 것). 펼친 것은 다시 그려도 펼친 채로 둔다 */
+const OPEN = new Set();
+function binHtml(e, vid) {
+  const b = S.binMap(e).filter(x => x.v === vid), key = 'bin|' + e.id + '|' + vid;
+  if (!b.length) return '';
+  const at = x => ' data-bid="' + esc(e.id) + '" data-bn="' + esc(x.n) + '"';
+  return '<details class="bin" data-keep="' + esc(key) + '"' + (OPEN.has(key) ? ' open' : '') + '><summary>🗑️ 뺀 그림 ' + b.length + '장</summary><ul>' + b.slice().reverse().map(x =>
+    '<li><div class="pic"><button type="button" class="pimg" data-bview="' + esc(x.n) + '" aria-label="뺀 그림 크게 보기"><img alt="" data-media="' + esc(x.n) + '"></button></div>' +
+    '<button type="button" class="btn small" data-bin="back"' + at(x) + '>↩ 되살리기</button>' +
+    '<button type="button" class="btn small del" data-bin="del"' + at(x) + '>완전히 지우기</button></li>').join('') + '</ul></details>';
 }
 /* 영상 주소를 뺀 기록에 남은 그림(지우지 않고 보여 준다) */
 function lostPics(e, vids) {
-  const have = S.picMap(e.pics, null, true), ids = vids.map(v => v.id);
-  return Object.keys(have).filter(v => !ids.includes(v)).map(v => {
+  const have = Object.keys(S.picMap(e.pics, null, true)).concat(S.binMap(e).map(x => x.v)), ids = vids.map(v => v.id);
+  return [...new Set(have)].filter(v => !ids.includes(v)).map(v => {
     const gs = picsOf(e, v);
-    return '<div class="guide pguide"><p class="gsum">📷 <b>빠진 영상의 그림</b> <small>(이 기록에서 영상 주소를 뺐지만 그림은 남겨 두었어요)</small></p>' + pKeys(gs).map(k => picStrip(e.id, v, k, gs[k], {})).join('') + '</div>';
+    return '<div class="guide pguide"><p class="gsum">📷 <b>빠진 영상의 그림</b> <small>(영상 주소는 뺐지만 그림은 남겨 두었어요)</small></p>' + pKeys(gs).map(k => picStrip(e.id, v, k, gs[k], {})).join('') + binHtml(e, v) + '</div>';
   }).join('');
 }
+/* 새로 정리된 것(AI가 영상 정리를 끝냈거나 못 했을 때): 열어 보면 지운다 */
+const NEWSK = 'health_news_v1';
+const newsGet = () => { try { const v = JSON.parse(keep.get(NEWSK) || '[]'); return new Set(Array.isArray(v) ? v.map(String) : []); } catch (e) { return new Set(); } };
+const newsSet = n => { if (n.size) keep.set(NEWSK, JSON.stringify([...n].slice(-200))); else keep.del(NEWSK); };
+const addNews = id => { const n = newsGet(); n.add(id); newsSet(n); };
+/* 목록의 짧은 카드: 날, 글 두 줄, 작은 표시, 작은 그림 하나. 누르면 자세히 */
+function miniHtml(e, isNew) {
+  const fs = e.files || [], ph = fs.filter(f => f.kind !== 'video'), vd = fs.length - ph.length;
+  const vids = S.vidsOf(e), gm = guidesOf(e), raw = e.guides || {}, ok = vids.filter(v => gm[v]);
+  const fail = vids.filter(v => raw[v] && raw[v].err).length;
+  const wait = aiCan() ? vids.filter(v => !gm[v] && !(raw[v] && raw[v].err) && GTODO.has(e.id + '|' + v)).length : 0;
+  const pics = S.picFiles(e).length, g1 = ok.length ? gm[ok[0]] : null;
+  const txt = String(e.text || '').replace(/https?:\/\/[^\s<>"']+/g, ' ').replace(/\s+/g, ' ').trim();
+  const title = txt || (g1 && g1.title ? '🎬 ' + g1.title : vids.length ? '▶ 유튜브 영상' : ph.length ? '📷 사진 ' + ph.length + '장' : vd ? '🎥 영상 ' + vd + '개' : (e.links || [])[0] || '');
+  const b = [];
+  if (isNew) b.push('<span class="new">🆕 새로</span>');
+  if (ph.length) b.push('📷 ' + ph.length);
+  if (vd) b.push('🎥 ' + vd);
+  if (ok.length) b.push('🎬 따라 하기 ' + (ok.length === 1 ? g1.steps.length + '장면' : ok.length + '개'));
+  if (pics) b.push('🖼️ 그림 ' + pics);
+  if (wait) b.push('⏳ 정리 중');
+  if (fail) b.push('<span class="bad">⚠️ 정리 못 함</span>');
+  const thumb = ph.length ? '<img alt="" data-media="' + esc(ph[0].file) + '">' : vids.length ? '<img alt="" loading="lazy" src="https://i.ytimg.com/vi/' + vids[0] + '/mqdefault.jpg">' : vd ? '<span aria-hidden="true">🎥</span>' : '';
+  const tags = S.tagged(e) ? (e.tags || []).slice(0, 3) : [];
+  return '<li class="en mini" data-id="' + esc(e.id) + '"><button type="button" class="enbtn" data-open="' + esc(e.id) + '">' +
+    '<span class="emain"><span class="eday">' + esc(dayText(e.day) || e.day) + '</span><span class="etxt">' + esc(title) + '</span>' +
+    (b.length ? '<span class="ebad">' + b.map(x => '<span>' + x + '</span>').join('') + '</span>' : '') + '</span>' +
+    (thumb ? '<span class="eth">' + thumb + '</span>' : '') + '</button>' + (tags.length ? tagChips(tags) : '') + '</li>';
+}
+/* 목록 그리기. 많이 모여도 처음에는 PAGE개만 보여 주고 '더 보기'로 늘린다 */
+const PAGE = 30;
+let shown = PAGE, listQ = null, listHtml = null;
 function drawList() {
   TODO = new Set(aiTodo()); GTODO = new Set(gTodo());
-  const q = $('find').value.trim().toLowerCase();
-  const list = q ? ENTRIES.filter(e => findText(e).includes(q)) : ENTRIES;
-  $('find').hidden = ENTRIES.length < 2 && !q;
-  $('listCount').textContent = ENTRIES.length ? (q ? list.length + '개 / 모두 ' : '') + ENTRIES.length + '개' : '';
-  $('entries').innerHTML = list.map(entryHtml).join('');
-  $('empty').hidden = !!list.length;
-  $('empty').innerHTML = !loaded ? '살펴보는 중이에요…' : ENTRIES.length ? '\'' + esc(q) + '\'이(가) 들어간 것이 없어요.' : '아직 모은 것이 없어요.<br><a href="#write">적기</a>에서 적어 보세요.';
-  fillMedia($('entries'));
+  const did = detailId(), nw = newsGet();
+  let html;
+  $('listHead').hidden = !!did;
+  $('back').hidden = !did;
+  if (did) {
+    const e = ENTRIES.find(x => x.id === did);
+    if (e && nw.delete(e.id)) newsSet(nw);
+    html = e ? entryHtml(e) : '';
+    $('empty').hidden = !!e;
+    $('empty').innerHTML = !loaded ? '살펴보는 중이에요…' : '이 기록을 찾지 못했어요. 지웠을 수 있어요.';
+  } else {
+    const q = $('find').value.trim().toLowerCase();
+    if (q !== listQ) { listQ = q; shown = PAGE; }
+    const list = q ? ENTRIES.filter(e => findText(e).includes(q)) : ENTRIES;
+    $('find').hidden = ENTRIES.length < 2 && !q;
+    $('listCount').textContent = ENTRIES.length ? (q ? list.length + '개 / 모두 ' : '') + ENTRIES.length + '개' : '';
+    html = list.slice(0, shown).map(e => miniHtml(e, nw.has(e.id))).join('') +
+      (list.length > shown ? '<li class="more"><button type="button" class="btn small" data-more="1">더 보기 (' + (list.length - shown) + '개 더)</button></li>' : '');
+    $('empty').hidden = !!list.length;
+    $('empty').innerHTML = !loaded ? '살펴보는 중이에요…' : ENTRIES.length ? '\'' + esc(q) + '\'이(가) 들어간 것이 없어요.' : '아직 모은 것이 없어요.<br><a href="#write">적기</a>에서 적어 보세요.';
+  }
+  /* 바뀐 것이 없으면 다시 그리지 않는다(보던 영상이 끊기지 않게) */
+  if (html !== listHtml) { $('entries').innerHTML = html; listHtml = html; fillMedia($('entries')); }
+  $('tabCount').classList.toggle('new', ENTRIES.some(e => nw.has(e.id)));
 }
+$('entries').addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.keep) { if (d.open) OPEN.add(d.dataset.keep); else OPEN.delete(d.dataset.keep); } }, true);
+$('back').addEventListener('click', goList);
 async function setMedia(el) {
   const u = await urlOf(el.dataset.media);
   if (u) el.src = el.tagName === 'VIDEO' ? u + '#t=0.1' : u;   /* #t=0.1: 아이폰에서도 첫 장면이 보이게 */
@@ -837,8 +1065,12 @@ function playYt(b) {
 $('entries').addEventListener('click', async e => {
   const p = e.target.closest('[data-pplus],[data-pminus],[data-ppick],[data-pview]');
   if (p) return onPic(p);
-  const t = e.target.closest('[data-edit],[data-del],[data-yes],[data-no],[data-view],[data-yt],[data-tag],[data-follow],[data-regen],[data-script]');
+  const t = e.target.closest('[data-open],[data-more],[data-bin],[data-bview],[data-edit],[data-del],[data-yes],[data-no],[data-view],[data-yt],[data-tag],[data-follow],[data-regen],[data-script]');
   if (!t) return;
+  if (t.dataset.open) { listY = window.scrollY; fromList = true; location.hash = '#list/' + encodeURIComponent(t.dataset.open); return; }
+  if (t.dataset.more) { shown += PAGE; drawList(); return; }
+  if (t.dataset.bview) return openViewerList([{ file: t.dataset.bview, name: '뺀 그림' }], 0);
+  if (t.dataset.bin) return onBin(t);
   if (t.dataset.yt) return playYt(t);
   if (t.dataset.script) return openScript(t.dataset.script, t.dataset.fv);
   if (t.dataset.follow) return openFollow(t.dataset.follow, t.dataset.fv, +t.dataset.gk || 0, true);
@@ -846,11 +1078,17 @@ $('entries').addEventListener('click', async e => {
     t.disabled = true;
     await S.setGuide(t.dataset.regen, t.dataset.fv, null);
     setGTodo(gTodo().concat([t.dataset.regen + '|' + t.dataset.fv]));
+    aiFreshG = t.dataset.regen;
     await load();
     aiRun();
     return;
   }
-  if (t.dataset.tag) { $('find').value = '#' + t.dataset.tag; drawList(); window.scrollTo(0, 0); toast('#' + t.dataset.tag + ' 이름표가 붙은 것만 보여요. 찾기 칸을 비우면 다 보여요.'); return; }
+  if (t.dataset.tag) {
+    $('find').value = '#' + t.dataset.tag;
+    if (detailId()) { listY = 0; goList(); } else { drawList(); window.scrollTo(0, 0); }
+    toast('#' + t.dataset.tag + ' 이름표가 붙은 것만 보여요. 찾기 칸을 비우면 다 보여요.');
+    return;
+  }
   if (t.dataset.view) return openViewer(t.dataset.view, +t.dataset.k);
   if (t.dataset.edit) return startEdit(t.dataset.edit);
   if (t.dataset.del) { asking = t.dataset.del; drawList(); const y = document.querySelector('[data-yes]'); if (y) y.focus(); return; }
@@ -861,31 +1099,71 @@ $('entries').addEventListener('click', async e => {
       await S.deleteEntry(t.dataset.yes);
       if (editing && editing.id === t.dataset.yes) { letGo(editing); editing = null; drawForm(); }
       asking = null;
+      if (detailId() === t.dataset.yes) goList();
       await load();
       toast('지웠어요.');
     } catch (err) { t.disabled = false; toast('지우지 못했어요. 다시 눌러 보세요. (이유: ' + why(err) + ')'); }
   }
 });
 
-/* 사진 크게 보기 */
-let vList = [], vAt = 0, vFrom = null;
+/* 사진 크게 보기. vCtx: 영상 그림이면 { id, vid }(순서를 바꿀 수 있다) */
+let vList = [], vAt = 0, vFrom = null, vCtx = null, vMoving = false;
 async function openViewer(id, k) {
   const e = ENTRIES.find(x => x.id === id);
   if (e) openViewerList((e.files || []).filter(f => f.kind !== 'video'), k);
 }
-async function openViewerList(list, k) {
+async function openViewerList(list, k, ctx) {
   if (!list.length) return;
+  vCtx = ctx || null;
   vList = list; vAt = Math.min(Math.max(0, k), list.length - 1); vFrom = document.activeElement;
   $('viewer').hidden = false;
   await vShow();
   $('vClose').focus();
 }
 /* 영상 그림 크게 보기: 그 영상의 그림을 차례대로 넘겨 본다 */
+const picFlat = (e, vid) => { const gs = picsOf(e, vid), list = []; pKeys(gs).forEach(k => gs[k].forEach((n, i) => { if (n) list.push({ file: n, name: '영상 그림 ' + (list.length + 1), k, i }); })); return list; };
 function openPicViewer(e, vid, k, i) {
-  const gs = picsOf(e, vid), list = [];
-  let at = 0;
-  pKeys(gs).forEach(kk => gs[kk].forEach((n, j) => { if (!n) return; if (kk === k && j === i) at = list.length; list.push({ file: n, name: '영상 그림 ' + (list.length + 1) }); }));
-  openViewerList(list, at);
+  const list = picFlat(e, vid);
+  openViewerList(list, Math.max(0, list.findIndex(x => x.k === k && x.i === i)), { id: e.id, vid });
+}
+/* 그림이 갈 수 있는 칸 묶음(차례대로): 정리한 영상이면 첫 장면 앞, 장면마다 그 밑 */
+function picOrder(e, vid) {
+  const g = guidesOf(e)[vid], ks = new Set(pKeys(picsOf(e, vid)));
+  if (g) { ks.add(-1); g.steps.forEach((x, i) => ks.add(i)); }
+  return [...ks].sort((a, b) => a - b);
+}
+function canMove(e, vid, f, dir) {
+  const a = picsOf(e, vid)[f.k] || [], at = a.indexOf(f.file);
+  if (at < 0) return false;
+  for (let j = at + dir; j >= 0 && j < a.length; j += dir) if (a[j]) return true;
+  const ord = picOrder(e, vid), ki = ord.indexOf(f.k) + dir;
+  return ki >= 0 && ki < ord.length;
+}
+/* 순서 바꾸기: 같은 장면 안에서 한 칸씩, 끝에 닿으면 앞(뒤) 장면 밑으로 */
+async function vMoveBy(dir) {
+  const f = vList[vAt], c = vCtx, e = c && ENTRIES.find(x => x.id === c.id);
+  if (!f || !e || vMoving || !canMove(e, c.vid, f, dir)) return;
+  const ord = picOrder(e, c.vid);
+  vMoving = true;
+  const ok = await picEdit(c.id, c.vid, g => {
+    const a = g[f.k] || [], at = a.indexOf(f.file);
+    if (at < 0) return g;
+    let j = at + dir;
+    while (j >= 0 && j < a.length && !a[j]) j += dir;
+    if (j >= 0 && j < a.length) { a[at] = a[j]; a[j] = f.file; return g; }
+    const nk = ord[ord.indexOf(f.k) + dir];
+    if (nk === undefined) return g;
+    a.splice(at, 1);
+    const b = g[nk] = g[nk] || [];
+    if (dir < 0) b.push(f.file); else b.unshift(f.file);
+    return g;
+  });
+  vMoving = false;
+  const e2 = ENTRIES.find(x => x.id === c.id);
+  if (!ok || !e2 || $('viewer').hidden) return;
+  vList = picFlat(e2, c.vid);
+  vAt = Math.max(0, vList.findIndex(x => x.file === f.file));
+  vShow();
 }
 async function vShow() {
   const f = vList[vAt];
@@ -893,7 +1171,13 @@ async function vShow() {
   $('vImg').alt = f ? f.name : '';
   $('vNum').textContent = vList.length > 1 ? (vAt + 1) + ' / ' + vList.length : '';
   $('vPrev').disabled = vAt <= 0; $('vNext').disabled = vAt >= vList.length - 1;
+  const e = vCtx && f && ENTRIES.find(x => x.id === vCtx.id), up = !!e && canMove(e, vCtx.vid, f, -1), down = !!e && canMove(e, vCtx.vid, f, 1);
+  $('vMove').hidden = !(up || down);
+  $('vUp').disabled = !up; $('vDown').disabled = !down;
+  $('vWhere').textContent = e ? (guidesOf(e)[vCtx.vid] ? '📍 ' + (f.k < 0 ? '첫 장면 앞' : (f.k + 1) + '번 장면 밑') : '순서 바꾸기') : '';
 }
+$('vUp').addEventListener('click', () => vMoveBy(-1));
+$('vDown').addEventListener('click', () => vMoveBy(1));
 const vClose = () => { $('viewer').hidden = true; $('vImg').removeAttribute('src'); if (vFrom) vFrom.focus(); };
 $('vClose').addEventListener('click', vClose);
 $('vPrev').addEventListener('click', () => { if (vAt > 0) { vAt--; vShow(); } });
@@ -924,7 +1208,9 @@ function folShow(play) {
     ? '<iframe class="fplay" src="https://www.youtube-nocookie.com/embed/' + vid + '?' + (timed ? 'start=' + x.s + '&end=' + x.e + '&' : '') + 'autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="' + (k + 1) + '번째 장면"></iframe>'
     : '<button type="button" class="yt fplay" id="fThumb" style="background-image:url(https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg)"><span>▶ ' + (timed ? clock(x.s) + '부터 보기' : '영상 보기') + '</span></button>';
   $('fPlay').textContent = play ? '↺ 다시 보기' : '▶ 보기';
-  $('fNote').textContent = g.src === 'script' ? 'AI가 자막을 읽고 고른 장면이에요. 시간이 조금 다를 수 있어요. 하다가 아프면 멈춰요.' : 'AI가 영상을 보고 고른 장면이에요. 영상과 다르면 영상을 따라 주세요. 하다가 아프면 멈춰요.';
+  $('fYt').href = ytUrl(vid, timed ? x.s : 0);
+  $('fAllT').textContent = '모든 장면 (' + g.steps.length + ')';
+  $('fNote').textContent = g.src === 'script' ? '자막으로 고른 장면이라 시간이 조금 다를 수 있어요. 하다가 아프면 멈춰요.' : 'AI가 고른 장면이라 영상과 조금 다를 수 있어요. 하다가 아프면 멈춰요.';
   folPics();
 }
 /* 따라 하기 창: 지금 장면의 그림 칸(크게). 영상은 다시 틀지 않고 그림만 다시 그린다 */
@@ -959,6 +1245,7 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'ArrowRight') $('vNext').click();
     return;
   }
+  if (!$('helpSheet').hidden) { if (e.key === 'Escape') closeHelp(); return; }
   if (!$('scriptBox').hidden) { if (e.key === 'Escape') closeScript(); return; }
   if (!$('follow').hidden && e.key === 'Escape') closeFollow();
 });
@@ -978,12 +1265,23 @@ async function onPic(t) {
     if (await picEdit(id, vid, g => { (g[k] = g[k] || []).push(''); return g; })) focusPic(id, vid, k, (picsOf(ENTRIES.find(x => x.id === id), vid)[k] || []).length - 1);
     return;
   }
-  if (t.dataset.pminus != null) {
+  if (t.dataset.pminus != null) {   /* 뺀 그림은 지우지 않고 '뺀 그림' 보관함으로 */
     const i = +t.dataset.pminus, name = list[i];
     if (name === undefined) return;
-    if (name && !(await askYes('이 그림을 뺄까요? 빼면 이 휴대폰에서 지워져요.', '빼기'))) return;
-    await picEdit(id, vid, g => { const a = g[k] || []; if (a[i] === name) a.splice(i, 1); return g; });
+    if (await picEdit(id, vid, g => { const a = g[k] || []; if (a[i] === name) a.splice(i, 1); return g; }) && name) toast('그림을 뺐어요. 기록 안의 \'🗑️ 뺀 그림\'에서 되살릴 수 있어요.');
   }
+}
+/* 뺀 그림 보관함: 되살리기 / 완전히 지우기(한 번 더 묻는다) */
+async function onBin(t) {
+  const back = t.dataset.bin === 'back';
+  if (!back && !(await askYes('이 그림을 완전히 지울까요? 지우면 되살릴 수 없어요.', '완전히 지우기'))) return;
+  t.disabled = true;
+  try {
+    const r = await S.binPic(t.dataset.bid, t.dataset.bn, back);
+    await load();
+    if (fol) folPics();
+    toast(r === 'full' ? '그림 칸이 꽉 차서 되살리지 못했어요. 칸을 하나 빼고 다시 해 주세요.' : r ? (back ? '↩ 그림을 되살렸어요.' : '그림을 완전히 지웠어요.') : '그 그림을 찾지 못했어요.');
+  } catch (err) { t.disabled = false; toast('하지 못했어요. (이유: ' + why(err) + ')'); }
 }
 function focusPic(id, vid, k, i) {
   const root = $('follow').hidden ? $('entries') : $('fPics');
@@ -1064,6 +1362,12 @@ function openScript(id, vid) {
 }
 function closeScript() { $('scriptBox').hidden = true; const f = scr && scr.from; scr = null; if (f && f.focus) f.focus(); }
 $('sClose').addEventListener('click', closeScript);
+$('sCopy').addEventListener('click', async () => {
+  if (!scr) return;
+  const u = 'https://youtu.be/' + scr.vid;
+  try { await navigator.clipboard.writeText(u); toast('🔗 영상 주소를 복사했어요. 카카오톡에 붙여 넣어 보내요.'); }
+  catch (e) { sSay('복사하지 못했어요. 이 주소를 보내 주세요: ' + u); }
+});
 $('scriptBox').addEventListener('click', e => { if (e.target === $('scriptBox')) closeScript(); });
 $('sText').addEventListener('input', () => {
   sCount();
@@ -1104,10 +1408,11 @@ function choose() {
 function drawSend() {
   if (!loaded) return;
   const p = choose(), changed = ENTRIES.filter(e => UNSENT.has('e:' + e.id)).length;
+  const last0 = keep.get(LAST);
   $('now').innerHTML = p.entries.length
-    ? '묶을 것: 모은 것 ' + p.entries.length + '개' + (p.names.length ? ' · 사진·영상 ' + p.names.length + '개' : '') +
-      ' <small>(파일 크기 약 ' + size(p.bytes + JSON.stringify(p.entries).length / 2 + 4096) + ')</small>' +
-      '<br><small>' + (changed ? '지난번에 묶은 뒤 새로 적거나 고친 것 ' + changed + '개' : '지난번에 묶은 뒤 바뀐 것이 없어요.') + '</small>'
+    ? '모은 것 ' + p.entries.length + '개' + (p.names.length ? ' · 사진·영상 ' + p.names.length + '개' : '') +
+      ' <small>(약 ' + size(p.bytes + JSON.stringify(p.entries).length / 2 + 4096) + ')</small>' +
+      '<br><small>' + (!last0 ? '아직 보낸 적이 없어요.' : (changed ? '지난번에 보낸 뒤 새로 적거나 고친 것 ' + changed + '개' : '지난번에 보낸 뒤 바뀐 것이 없어요.') + ' · 마지막 ' + shortStamp(last0)) + '</small>'
     : '아직 모은 것이 없어요.';
   $('share').disabled = packing || !p.entries.length;
   if (made && made.sig !== sig()) { made = null; $('prog').hidden = true; }   /* 그 뒤에 새로 적거나 고쳤으면 다시 묶는다 */
@@ -1157,6 +1462,7 @@ async function makeFile(p, tick) {   /* tick(단계 1·2, 0~1, 하는 일) */
   const out = p.entries.map(e => {
     const o = Object.assign({}, e);
     delete o.tagErr;
+    delete o.picsOut;   /* 뺀 그림 보관함은 이 휴대폰에만 */
     if (!S.tagged(e)) { delete o.tags; delete o.tagOf; }
     const g = guidesOf(e);
     if (Object.keys(g).length) o.guides = g; else delete o.guides;
@@ -1181,7 +1487,7 @@ function readme(p, now) {
   return ['건강이 취미입니다. — 휴대폰 앱에 모은 것 전부 (' + S.stamp(now) + ' 묶음)', '',
     '■ 다른 휴대폰에서 그대로 보려면',
     '1. 그 휴대폰에서 이 주소를 열어요: ' + HOME,
-    '2. 맨 위 \'내보내기\' → \'옮겨 온 파일 넣기\' → \'파일 고르기\'에서 이 압축 파일(.zip)을 골라요. 압축은 풀지 않아도 돼요.',
+    '2. 아래 메뉴 \'보내기\' → \'옮겨 온 파일 넣기\'를 펼치고 \'파일 고르기\'에서 이 압축 파일(.zip)을 골라요. 압축은 풀지 않아도 돼요.',
     '   (안드로이드에서 앱을 깔았다면: 이 파일을 공유 → \'건강 취미\'를 눌러도 돼요)',
     '3. 적은 글, 사진, 영상, 고치기 전 것까지 적은 그대로 다시 보여요.', '',
     '■ 이 압축 파일 안',
@@ -1360,7 +1666,7 @@ async function takeFile(file) {
       try { d = JSON.parse(await z.text(PACK.JSON_NAME)); } catch (e) { throw (e && e.name === 'Broken') || (e && e.name === 'NoInflate') ? e : new Error('묶은 파일 안의 글이 깨졌어요. 파일을 다시 받아 주세요.'); }
       opt = { read: name => z.bytes(PACK.MEDIA_DIR + name), tick: (i, n) => { if (n > 3) say4('넣는 중이에요… 사진·영상 ' + i + ' / ' + n); } };
     } else {
-      try { d = JSON.parse(await file.text()); } catch (e) { throw new Error('이 앱의 \'내보내기\'로 만든 파일이 아니에요'); }
+      try { d = JSON.parse(await file.text()); } catch (e) { throw new Error('이 앱의 \'모두 묶어서 보내기\'로 만든 파일이 아니에요'); }
     }
     const got = await S.restore(d, opt);
     const dl = d.draft && typeof d.draft === 'object' ? (Array.isArray(d.draft.links) ? d.draft.links : d.draft.link ? [d.draft.link] : []).map(u => String(u).slice(0, 300)).filter(u => u.trim()).slice(0, MAX_LINKS) : [];
@@ -1404,6 +1710,7 @@ async function checkInbox() {
   const bytes = Number(res.headers.get('X-Size')) || 0;
   $('inboxText').textContent = '공유로 받은 파일이 있어요: ' + name + (bytes ? ' (' + size(bytes) + ')' : '') + '. 넣을까요?';
   $('inbox').hidden = false;
+  $('takeBox').open = true;
   if (location.hash !== '#send') location.hash = '#send';
 }
 $('inboxGo').addEventListener('click', async () => {
@@ -1421,6 +1728,7 @@ $('inboxNo').addEventListener('click', async () => {
   say4('받은 파일을 버렸어요.');
 });
 if (/[?&]shared=/.test(location.search)) {
+  $('takeBox').open = true;
   if (/shared=no/.test(location.search)) say4('공유로 받은 것 중에 넣을 파일이 없었어요. 묶은 파일(.zip)을 공유해 주세요.', true);
   history.replaceState(null, '', location.pathname + '#send');
 }
@@ -1438,6 +1746,26 @@ document.addEventListener('error', e => {
   n.title = t.alt || '';
   t.replaceWith(n);
 }, true);
+
+/* ==================== 도움말 ==================== */
+let helpFrom = null;
+function openHelp(sec) {
+  if ($('helpSheet').hidden) helpFrom = document.activeElement;
+  document.querySelectorAll('#helpSheet details.help').forEach(d => { d.open = !!sec && d.id === 'h-' + sec; });
+  $('helpApp').hidden = $('getApp').hidden;
+  $('helpSheet').hidden = false;
+  const box = $('helpSheet').querySelector('.in'), d = sec && $('h-' + sec);
+  box.scrollTop = 0;
+  $('helpClose').focus();
+  if (d) box.scrollTop = Math.max(0, d.getBoundingClientRect().top - box.getBoundingClientRect().top - 8);
+}
+function closeHelp() { $('helpSheet').hidden = true; const f = helpFrom; helpFrom = null; if (f && f.focus) f.focus(); }
+$('helpBtn').addEventListener('click', () => openHelp(''));
+$('helpClose').addEventListener('click', closeHelp);
+$('helpOk').addEventListener('click', closeHelp);
+$('helpSheet').addEventListener('click', e => { if (e.target === $('helpSheet')) closeHelp(); });
+$('helpApp').addEventListener('click', () => { closeHelp(); openSheet(); });
+document.addEventListener('click', e => { const h = e.target.closest('[data-help]'); if (h) openHelp(h.dataset.help); });
 
 /* ==================== 앱으로 깔기, 일꾼 ==================== */
 /* 카카오톡 같은 앱 안의 브라우저: 거기에 적은 것은 그 앱 안에만 남고, 앱으로 깔 수도 없다 */
@@ -1466,7 +1794,7 @@ function drawSheet() {
   $('appSteps').innerHTML = steps.map(t => '<li>' + esc(t) + '</li>').join('');
   $('appNowBox').hidden = !prompt0 || !!INAPP || ios;
   $('appNote').textContent = INAPP ? INAPP + ' 안에서는 앱으로 깔 수 없어요.'
-    : ios ? '아이폰은 단추 하나로 바로 깔 수가 없어서 위처럼 해 주세요. 아이폰은 사파리에서 모은 것과 홈 화면 앱에서 모은 것이 따로일 수 있어요. 사파리에서 모은 것이 있으면 먼저 \'내보내기\'로 묶은 뒤, 깐 앱의 \'옮겨 온 파일 넣기\'에 넣어 주세요.'
+    : ios ? '아이폰은 단추 하나로 바로 깔 수가 없어서 위처럼 해 주세요. 아이폰은 사파리에서 모은 것과 홈 화면 앱에서 모은 것이 따로일 수 있어요. 사파리에서 모은 것이 있으면 먼저 아래 \'보내기\'로 묶은 뒤, 깐 앱의 \'옮겨 온 파일 넣기\'에 넣어 주세요.'
     : prompt0 ? '깔아도 지금까지 모은 것은 그대로 이어져요.' : '이미 깔았다면 홈 화면에서 \'건강 취미\' 아이콘을 찾아 열어 주세요. 깔아도 지금까지 모은 것은 그대로 이어져요.';
 }
 let sheetFrom = null;
@@ -1598,7 +1926,7 @@ async function aiRun() {
       const mine = !sc && ENTRIES.map(x => x.id !== id && x.guides && S.guideOne(x.guides[vid])).find(Boolean);
       if (mine) {
         const ok = await S.setGuide(id, vid, mine);
-        if (ok && id === aiFreshG) { aiFreshG = null; toast('🎬 전에 정리한 영상이라 바로 넣었어요: 따라 하기 ' + mine.steps.length + '장면.'); }
+        if (ok) { addNews(id); if (id === aiFreshG) toast('🎬 전에 정리한 영상이라 바로 넣었어요: 따라 하기 ' + mine.steps.length + '장면.'); }
         setGTodo(gTodo().filter(x => x !== job));
         await load();
         continue;
@@ -1608,11 +1936,16 @@ async function aiRun() {
         const r = await AI.guide(vid, sc);
         useNow(r);
         const ok = await S.setGuide(id, vid, r.guide);
-        if (ok && id === aiFreshG) { aiFreshG = null; toast(sc ? '📝 자막으로 정리했어요: 따라 하기 ' + r.guide.steps.length + '장면.' : r.again ? '🎬 전에 정리한 영상이라 바로 넣었어요: 따라 하기 ' + r.guide.steps.length + '장면.' : '🎬 영상을 정리했어요: 따라 하기 ' + r.guide.steps.length + '장면. \'모은 것\'에서 볼 수 있어요.'); }
+        if (ok) addNews(id);
+        if (ok && id === aiFreshG) { toast(sc ? '📝 자막으로 정리했어요: 따라 하기 ' + r.guide.steps.length + '장면.' : r.again ? '🎬 전에 정리한 영상이라 바로 넣었어요: 따라 하기 ' + r.guide.steps.length + '장면.' : '🎬 영상을 정리했어요: 따라 하기 ' + r.guide.steps.length + '장면. \'모은 것\'에서 볼 수 있어요.'); }
       } catch (err) {
         const h = aiErr(err, 'g');
-        if (h === 'skip') await S.setGuide(id, vid, { err: err.message, why: err.detail || '' });
-        else { aiNowG = ''; again = h === 'later'; break; }
+        if (h === 'skip') {   /* 이 영상은 못 함: 이유를 남기고 알린다 */
+          if (await S.setGuide(id, vid, { err: err.message, why: err.detail || '' })) {
+            addNews(id);
+            if (id === aiFreshG) toast('😢 영상을 정리하지 못했어요. \'모은 것\'에서 이유를 볼 수 있어요.');
+          }
+        } else { aiNowG = ''; again = h === 'later'; break; }
       }
       aiNowG = '';
       setGTodo(gTodo().filter(x => x !== job));
@@ -1670,6 +2003,8 @@ function drawAi() {
     h = L.join('<br>');
   }
   $('aiNow').innerHTML = h;
+  $('aiCard').hidden = !on;
+  $('aiLine').textContent = aiLine(s, st, stop, hold);
   $('aiAskBox').hidden = !(on && st === 'none');
   $('aiCheck').hidden = !(on && (st === 'wait' || (!s && !aiChecking)));
   $('aiCheck').textContent = st === 'wait' ? '허락됐는지 보기' : '다시 살펴보기';
@@ -1682,7 +2017,16 @@ function drawAi() {
   if (oldG.length) $('aiOldV').textContent = '정리 안 한 유튜브 영상 ' + oldG.length + '개도 정리하기';
   $('aiAdmin').hidden = !(on && st === 'owner');
   $('aiOwnerBox').hidden = !(on && s && s.canOwner && st !== 'owner');
-  $('aiPriv').hidden = !on;
+}
+/* 접혀 있을 때 보이는 한 줄 */
+function aiLine(s, st, stop, hold) {
+  if (!s) return aiChecking ? '· 살펴보는 중…' : '· 서버에 닿지 못했어요';
+  if (st === 'none') return '· 눌러서 허락 받기';
+  if (st === 'wait') return '· ⏳ 허락 기다리는 중 (확인 번호 ' + s.code + ')';
+  if (st === 'no') return '· 🚫 이 기기는 쓰지 않아요';
+  const n = aiTodo().filter(id => needsTag(ENTRIES.find(x => x.id === id))).length + waitingG().length;
+  return (stop.t || stop.g ? '· ⏸️ 멈췄어요 (눌러서 보기)' : aiNowG ? '· 🎬 영상 정리 중…' : aiBusy && n ? '· 🏷️ 이름표 붙이는 중…'
+    : (hold.t || hold.g) && n ? '· 오늘 쓸 만큼 다 써서 내일 이어서 해요' : n ? '· 기다리는 것 ' + n + '개' : '· ✅ 쓸 수 있어요') + (st === 'owner' ? ' 👑' : '');
 }
 /* 주인: 기기 허락하기 */
 const ST_NAME = { wait: '⏳ 허락을 기다려요', ok: '✅ 쓸 수 있어요', owner: '👑 주인 기기', no: '🚫 멈췄어요' };
@@ -1766,6 +2110,7 @@ let waitTicks = 0;
 setInterval(() => { if (document.visibilityState === 'visible' && aiState && aiState.st === 'wait' && waitTicks++ < 40) aiCheck(true); }, 30000);
 
 show();
+wasDetail = !!detailId();
 drawForm();
 drawList();
 load().then(() => { if (AI.on()) aiCheck(true); else drawAi(); });

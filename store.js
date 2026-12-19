@@ -10,6 +10,7 @@
    영상 그림: entries 하나에 pics = { 영상 번호: { 칸 묶음: [그림 이름 또는 ''(아직 빈 칸)] } }가 붙는다.
      사람이 영상을 보다가 직접 캡처해서 넣는 그림. 칸 묶음 -1은 첫 장면 앞(정리한 것이 없으면 모두 여기), 0부터는 그 번째 장면 뒤.
      영상 주소를 빼도 그림은 지우지 않는다(자료가 사라지지 않게).
+     －로 뺀 그림은 picsOut(뺀 그림 보관함)으로 옮겨 두고, '완전히 지우기'를 해야 지운다. 보관함은 이 휴대폰에만 둔다.
    자막: entries 하나에 scripts = { 영상 번호: 붙여 넣은 자막 글 }(AI가 영상을 못 볼 때 이 글로 정리한다).
 
    휴대폰마다 다른 점 두 가지를 피해 간다.
@@ -230,8 +231,24 @@
     Object.keys(v).slice(0, 30).forEach(vid => { const s = VID.test(vid) ? cleanScript(v[vid]) : ''; if (s) out[vid] = s; });
     return out;
   }
-  /* 쓰이는 사진·영상 이름: 지금 것 + 고치기 전 것 + 영상 그림 */
+  /* 쓰이는 사진·영상 이름: 지금 것 + 고치기 전 것 + 영상 그림(내보낼 때 묶는 것) */
   const usedBy = list => { const s = new Set(); list.forEach(e => { [e].concat(Array.isArray(e.history) ? e.history : []).forEach(v => (Array.isArray(v && v.files) ? v.files : []).forEach(f => f && s.add(f.file))); picFiles(e).forEach(n => s.add(n)); }); return s; };
+  /* 뺀 그림 보관함: entries 하나에 picsOut = [{ n(그림 이름), v(영상 번호), k(있던 칸 묶음), at }].
+     －로 뺀 그림은 바로 지우지 않고 여기 둔다(되살리기 / 완전히 지우기). 이 휴대폰에만 두고 내보내지 않는다 */
+  const BIN_MAX = 300;
+  function binMap(e) {
+    const act = new Set(picFiles(e)), seen = new Set(), out = [];
+    (Array.isArray(e && e.picsOut) ? e.picsOut : []).forEach(x => {
+      if (!x || typeof x !== 'object') return;
+      const n = String(x.n || ''), v = String(x.v || ''), k = Number(x.k);
+      if (!isPic(n) || !VID.test(v) || act.has(n) || seen.has(n)) return;
+      seen.add(n);
+      out.push({ n, v, k: Number.isInteger(k) && k >= -1 && k < 100 ? k : -1, at: String(x.at || '').slice(0, 20) });
+    });
+    return out.slice(-BIN_MAX);
+  }
+  /* 이 휴대폰에 남겨 둘 사진·영상: 쓰이는 것 + 뺀 그림 보관함 */
+  const keptBy = list => { const s = usedBy(list); list.forEach(e => (Array.isArray(e && e.picsOut) ? e.picsOut : []).forEach(x => { if (x && x.n) s.add(String(x.n)); })); return s; };
 
   /* ---------- 읽기 ---------- */
   /* 모은 것 전부와 사진·영상 이름(파일 내용은 읽지 않는다) */
@@ -285,12 +302,12 @@
       catch (e2) { throw e2 && e2.name === 'QuotaExceededError' ? e2 : (e || e2); }
     }
   }
-  /* 아무 글에도 쓰이지 않는 사진·영상을 지운다 */
+  /* 아무 글에도 쓰이지 않는 사진·영상을 지운다(뺀 그림 보관함에 있는 것은 남긴다) */
   function sweep() {
     return tx(['entries', 'media'], 'readwrite', t => {
       const a = t.objectStore('entries').getAll(), b = t.objectStore('media').getAllKeys();
       b.onsuccess = () => {
-        const used = usedBy(a.result || []);
+        const used = keptBy(a.result || []);
         (b.result || []).forEach(n => { if (!used.has(n)) t.objectStore('media').delete(n); });
       };
     }).catch(() => {});
@@ -384,26 +401,58 @@
   }
 
   /* 영상 그림 칸 고치기. change(칸 묶음들) → 바꾼 칸 묶음들. items: 새로 넣는 그림 [{ file, name, blob }]
-     그림 파일과 칸을 한 번에 저장한다. 뺀 그림 파일은 다른 데서 안 쓰면 지운다 */
+     그림 파일과 칸을 한 번에 저장한다. 칸에서 빠진 그림은 지우지 않고 뺀 그림 보관함으로 옮긴다 */
   async function editPics(id, vid, change, items) {
     if (!VID.test(String(vid))) return false;
     const list = await readItems(items);
     let done = false;
+    const at = stamp(new Date());
     await writeWith(list, t => {
       const s = t.objectStore('entries');
       s.get(String(id)).onsuccess = ev => {
         const e = ev.target.result;
         if (!e) return;
-        const all = picMap(e.pics, null, false);
-        all[vid] = change(JSON.parse(JSON.stringify(all[vid] || {}))) || {};
-        const p = picMap(all, null, false);
+        const all = picMap(e.pics, null, false), before = all[vid] || {};
+        all[vid] = change(JSON.parse(JSON.stringify(before))) || {};
+        const p = picMap(all, null, false), now = new Set(picFiles({ pics: p })), out = [];
+        Object.keys(before).forEach(k => before[k].forEach(n => { if (n && !now.has(n)) out.push({ n, v: vid, k: Number(k), at }); }));
         if (Object.keys(p).length) e.pics = p; else delete e.pics;
+        const bin = binMap({ pics: p, picsOut: (Array.isArray(e.picsOut) ? e.picsOut : []).concat(out) });
+        if (bin.length) e.picsOut = bin; else delete e.picsOut;
         s.put(e);
         t.objectStore('unsent').put(1, 'e:' + e.id);
         done = true;
       };
     });
     await sweep();
+    return done;
+  }
+  /* 뺀 그림 보관함에서: back이면 있던 칸 묶음 끝으로 되살리고, 아니면 완전히 지운다(파일도 지운다).
+     돌려주는 것: true(했음) / 'full'(그 영상 그림 칸이 꽉 참) / false(못 찾음) */
+  async function binPic(id, name, back) {
+    let done = false;
+    await tx(['entries', 'unsent'], 'readwrite', t => {
+      const s = t.objectStore('entries');
+      s.get(String(id)).onsuccess = ev => {
+        const e = ev.target.result;
+        if (!e) return;
+        const bin = binMap(e), x = bin.find(b => b.n === String(name));
+        if (!x) return;
+        if (back) {
+          const all = picMap(e.pics, null, false), gs = all[x.v] || {};
+          if (Object.keys(gs).reduce((c, k) => c + gs[k].length, 0) >= MAX_PICS) { done = 'full'; return; }
+          (gs[x.k] = gs[x.k] || []).push(x.n);
+          all[x.v] = gs;
+          e.pics = picMap(all, null, false);
+          t.objectStore('unsent').put(1, 'e:' + e.id);
+        }
+        const rest = bin.filter(b => b !== x);
+        if (rest.length) e.picsOut = rest; else delete e.picsOut;
+        s.put(e);
+        done = true;
+      };
+    });
+    if (done === true && !back) await sweep();
     return done;
   }
   /* 자막 글 넣기(빈 글이면 뺀다) */
@@ -449,7 +498,7 @@
      opt.tick(i, n): 얼마나 했는지 */
   async function restore(d, opt) {
     opt = opt || {};
-    if (!d || typeof d !== 'object' || d.app !== '건강이 취미입니다' || !Array.isArray(d.entries)) throw named('이 앱의 \'내보내기\'로 만든 파일이 아니에요', 'NotOurs');
+    if (!d || typeof d !== 'object' || d.app !== '건강이 취미입니다' || !Array.isArray(d.entries)) throw named('이 앱의 \'모두 묶어서 보내기\'로 만든 파일이 아니에요', 'NotOurs');
     const snap = await snapshot();
     const have = new Set(snap.names);
     const media = d.media && typeof d.media === 'object' ? d.media : {};
@@ -513,6 +562,8 @@
         const uP = picUnion(inP, picMap(old.pics, null, false)), uS = Object.assign({}, scriptMap(old.scripts), inS);
         if (Object.keys(uP).length) e.pics = uP;
         if (Object.keys(uS).length) e.scripts = uS;
+        const ob = binMap(Object.assign({}, old, { pics: e.pics }));   /* 이 휴대폰의 뺀 그림 보관함은 그대로 둔다 */
+        if (ob.length) e.picsOut = ob;
       }
       byId.set(e.id, e);
       puts.push(e);
@@ -525,5 +576,5 @@
 
   G.STORE = { MEDIA_TYPES, MAX_MEDIA, MAX_TEXT, mediaType, extOf, bufOf, newMediaName, pad, ymd, hm, stamp, usedBy,
     saveEntry, deleteEntry, getMedia, overview, markSent, restore, textKey, tagList, tagged, setTags,
-    ytId, vidsOf, guideOne, guideMap, guideKeys, setGuide, picMap, picFiles, editPics, scriptMap, setScript, MAX_PICS, MAX_SCRIPT };
+    ytId, vidsOf, guideOne, guideMap, guideKeys, setGuide, picMap, picFiles, editPics, binMap, binPic, scriptMap, setScript, MAX_PICS, MAX_SCRIPT };
 })(self);
