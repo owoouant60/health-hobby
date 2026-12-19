@@ -21,6 +21,11 @@
   --sun:#ffe45c; --sun2:#fff6b8; --pink:#ff8fa6; --bad:#c2475a;
   --r1:26px 20px 24px 18px/20px 26px 18px 24px;
   --r2:18px 22px 16px 20px/20px 16px 22px 18px;
+  /* 구경하기 그림 색(컴퓨터 사이트와 같게) */
+  --body:#fffdf4; --skin:#ffe0c4; --hair:#9a785c; --tee:#ffffff; --jeans:#8fb4e3; --cuff:#bcd3f1;
+  --muscle:#f6a6a0; --bone:#ffffff; --artery:#f27b7b; --vein:#7fb5ee; --heart:#f27b86; --nerve:#f6c84a; --brain:#f8b6c8;
+  --resp:#b5dcf7; --air:#7fbfea; --eso:#f2a58c; --liver:#c98a6e; --stomach:#f8b0a6; --colon:#e8b88c; --ileum:#f9cfbb; --mouth:#f08a8a;
+  --kidney:#dc8f7c; --pee:#f8d96a;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;color-scheme:light}
@@ -40,12 +45,12 @@ h1,h2,strong{font-weight:700}
 .sheet h2{margin:0;font-size:27px}
 .sheet ol{margin:0;padding-left:26px;font-size:20px;line-height:1.45;display:grid;gap:4px}
 .sheet .note{margin:0;font-size:18px;color:var(--ink2);background:#f3f6f8;border-radius:14px;padding:8px 10px}
-/* 아래 메뉴: 적기 · 모은 것 · 보내기 · 도움말(엄지로 누르기 쉽게 화면 아래에) */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#fff;border-top:3px solid var(--ink);padding:5px max(6px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
-.tabbar a,.tabbar button{appearance:none;border:0;background:none;color:var(--ink);text-decoration:none;font-size:17px;line-height:1.1;padding:3px 2px 6px;display:grid;justify-items:center;gap:1px;border-radius:16px;cursor:pointer;position:relative;min-height:54px;align-content:center}
+/* 아래 메뉴: 적기 · 구경하기 · 모은 것 · 보내기 · 도움말(엄지로 누르기 쉽게 화면 아래에) */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#fff;border-top:3px solid var(--ink);padding:5px max(6px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+.tabbar a,.tabbar button{appearance:none;border:0;background:none;color:var(--ink);text-decoration:none;font-size:16px;line-height:1.1;padding:3px 1px 6px;white-space:nowrap;letter-spacing:-.4px;display:grid;justify-items:center;gap:1px;border-radius:16px;cursor:pointer;position:relative;min-height:54px;align-content:center}
 .tabbar .ti{font-size:24px;line-height:1.15}
 .tabbar a[aria-current=page]{background:var(--sun)}
-.tabbar .n{position:absolute;top:1px;left:calc(50% + 9px);min-width:24px;height:22px;border-radius:11px;background:#fff;border:2px solid var(--ink);font-size:14px;line-height:18px;padding:0 5px;text-align:center}
+.tabbar .n{position:absolute;top:1px;left:calc(50% + 7px);min-width:24px;height:22px;border-radius:11px;background:#fff;border:2px solid var(--ink);font-size:14px;line-height:18px;padding:0 5px;text-align:center}
 .tabbar .n:empty{display:none}
 .tabbar .n.new{background:var(--pink);color:#fff}
 body.typing .tabbar{display:none}
@@ -297,10 +302,97 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 #aiBox summary{font-size:20px;cursor:pointer;padding:6px 0;line-height:1.3}
 #aiLine{color:var(--ink2);font-size:18px}
 .help-s{font-size:20px;cursor:pointer;padding:6px 0}
+/* ---------- 구경하기 ---------- */
+/* 몸 그림: 굵은 먹선 + 납작한 색(컴퓨터 사이트와 같게) */
+.sil-s{fill:none;stroke:var(--ink);stroke-width:6px;stroke-linejoin:round;stroke-linecap:round}
+.sil-f{stroke:none}
+.sil.base .sil-f{fill:var(--body)} .sil.skin .sil-f{fill:var(--skin)}
+.o{stroke:var(--ink);stroke-width:2.4px;stroke-linejoin:round;stroke-linecap:round}
+.ln,.tb{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ink{stroke:var(--ink)}
+.face .eye{fill:var(--ink)}
+.fl{fill:none;stroke:var(--ink);stroke-width:2.4px;stroke-linecap:round}
+.blush{fill:#ffb7c5;opacity:.8}
+.zone{fill:transparent}
+.part{transition:opacity .15s}
+.fig .part{cursor:pointer}
+.fig.has-sel:not(.zones) .part{opacity:.13}
+.fig.has-sel:not(.zones) .part.is-on{opacity:1;filter:drop-shadow(0 0 4px var(--sun))}
+.fig .part.is-on .zone{fill:var(--sun);animation:glow 1.1s ease-in-out infinite}
+@keyframes glow{0%,100%{fill-opacity:.55}50%{fill-opacity:.95}}
+.hit{stroke:transparent!important;stroke-width:14px!important;stroke-dasharray:none!important;fill:none!important;pointer-events:stroke}
+/* 처음: 겉모습 · 자세 · 음식 */
+.lkcover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lkc{appearance:none;cursor:pointer;background:#fff;border:3px solid var(--ink);border-radius:var(--r1);padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;min-width:0;color:var(--ink)}
+.lkc:nth-child(2){border-radius:var(--r2)}
+.lkc:active{transform:translate(1px,1px)}
+.lkc .lkp{width:100%;border-radius:var(--r2);padding:8px 2px;display:flex;justify-content:center}
+.lkc svg{height:min(28vh,190px);width:auto;max-width:100%;display:block;overflow:visible;pointer-events:none}
+.lkc .nm{font-size:24px;line-height:1.1}
+.lkn{position:absolute;top:5px;right:5px;min-width:24px;height:24px;border-radius:12px;background:var(--sun);border:2px solid var(--ink);font-size:15px;line-height:20px;padding:0 6px;text-align:center}
+.lkhead{display:flex;align-items:center;gap:8px}
+.lkhead h2{flex:1}
+/* 그림 고르기(옆으로 밀기) */
+.lkstrip{position:relative;display:flex;gap:8px;overflow-x:auto;padding:8px 4px 8px;margin:0 -4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.lkstrip::-webkit-scrollbar{display:none}
+.lkt{appearance:none;flex:none;width:80px;background:#fff;border:3px solid var(--ink);border-radius:var(--r2);padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px;line-height:1.1;cursor:pointer;position:relative;scroll-snap-align:start;color:var(--ink);white-space:nowrap;letter-spacing:-.6px}
+.lkt svg{height:70px;width:auto;pointer-events:none;overflow:visible}
+.lkt[aria-pressed=true]{background:var(--sun2);box-shadow:3px 3px 0 var(--ink)}
+.lkt .lkn{top:-8px;right:-6px}
+/* 큰 그림 */
+.lkstage{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;background:var(--tint,#eef6fb);border-radius:var(--r1);padding:10px 4px}
+#lkFig{flex:none;display:flex;justify-content:center}
+.lkstage .fig{height:min(42vh,330px);width:auto;display:block;overflow:visible}
+.lkstage .fig.wide{height:min(32vh,230px)}
+.lkname{position:absolute;left:10px;top:8px;margin:0;font-size:19px;display:flex;align-items:center;gap:6px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:3px solid var(--ink);flex:none}
+.nav{appearance:none;border:3px solid var(--ink);background:#fff;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:26px;line-height:1;flex:none;padding:0 0 4px;color:var(--ink)}
+/* 이름들(옆으로 밀기) */
+.lkchips{position:relative;display:flex;gap:6px;overflow-x:auto;padding:4px 4px 6px;margin:0 -4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lkchips::-webkit-scrollbar{display:none}
+.lkchip{appearance:none;flex:none;border:2px solid var(--ink);border-radius:999px;background:#fff;font-size:18px;padding:0 12px 2px;min-height:40px;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.lkchip[aria-pressed=true]{background:var(--sun);box-shadow:2px 2px 0 var(--ink)}
+.lkchip b{font-size:14px;background:var(--sun);border:2px solid var(--ink);border-radius:10px;min-width:22px;height:22px;line-height:18px;text-align:center;padding:0 4px}
+.lkchip[aria-pressed=true] b{background:#fff}
+.lksay{text-align:center;margin:0;padding:4px 0 2px}
+.bubble{display:inline-block;position:relative;background:#fff;border:3px solid var(--ink);border-radius:22px 26px 20px 24px/24px 20px 26px 22px;padding:4px 16px 6px;font-size:23px;line-height:1.25}
+.bubble::before{content:"";position:absolute;left:50%;top:-11px;width:16px;height:16px;background:#fff;border-left:3px solid var(--ink);border-top:3px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
+.bubble strong{background:linear-gradient(transparent 55%,var(--sun) 55%);padding:0 2px}
+.bubble small{display:block;font-size:17px;color:var(--ink2)}
+.lkhint{margin:0;color:var(--ink2);font-size:19px;text-align:center}
+.lksub{margin:4px 0 -4px;font-size:18px;color:var(--ink2)}
+/* 넣은 곳(📍) */
+.plrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pl{display:inline-flex;align-items:center;border:2px solid var(--ink);border-radius:var(--r2);background:#eef8ef;font-size:17px;line-height:1.2;padding:2px 10px 4px;min-height:34px;text-decoration:none;color:var(--ink)}
+.plrow .linkbtn{font-size:17px}
+.where{margin:0;font-size:18px;color:var(--ink2);line-height:1.4}
+.where b{color:var(--ink)}
+.where .linkbtn{font-size:18px;padding:0 4px}
+#caution{min-height:84px;font-size:20px}
+.caubox{display:grid;gap:6px;border:3px dashed var(--bad);border-radius:var(--r1);padding:8px 10px 10px;background:#fffafa}
+.caution{margin:0;background:#fff2f2;border:3px solid var(--bad);border-radius:var(--r2);padding:4px 10px 6px;font-size:19px;line-height:1.4;white-space:pre-wrap}
+/* 넣을 곳 고르기 */
+.plnow{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.plnow li{display:flex;align-items:center;gap:2px}
+.plnow .x{position:static;width:30px;height:30px;font-size:18px}
+.plpick{display:flex;flex-wrap:wrap;gap:6px}
+.plpick .lkchip{flex:initial}
+.plstep{margin:4px 0 0;font-size:18px;color:var(--ink2)}
+.plname{display:flex;gap:6px}
+.plname input{flex:1;min-width:0;border:3px solid var(--ink);border-radius:var(--r2);padding:4px 10px 6px;font-size:19px;background:#fff}
 @media (max-width:520px){.top h1{font-size:28px}.card h2{font-size:25px}}
+@media (prefers-reduced-motion:reduce){.part{transition:none}.fig .part.is-on .zone{animation:none;fill-opacity:.8}}
 </style>
 </head>
 <body>
+<!-- 구경하기 그림이 쓰는 모양(컴퓨터 사이트와 같게) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<path id="half" d="M100 12C74 12 56 32 56 58 56 80 70 98 90 103V110C78 111 62 114 54 124 44 138 32 166 26 194 22 210 28 224 38 222 46 220 49 208 51 198 56 178 62 160 66 146 66 170 62 200 60 226 58 260 58 296 60 322 58 334 52 344 68 344H90C96 344 96 334 94 324 94 296 96 266 100 244Z"/>
+<path id="halfline" d="M100 12C74 12 56 32 56 58 56 80 70 98 90 103V110C78 111 62 114 54 124 44 138 32 166 26 194 22 210 28 224 38 222 46 220 49 208 51 198 56 178 62 160 66 146 66 170 62 200 60 226 58 260 58 296 60 322 58 334 52 344 68 344H90C96 344 96 334 94 324 94 296 96 266 100 244"/>
+<clipPath id="bodyclip"><use href="#half"/><use href="#half" transform="translate(200 0) scale(-1 1)"/><rect x="96" y="13" width="8" height="230.5"/></clipPath>
+<!-- 손으로 그린 것처럼 선을 살짝 삐뚤빼뚤하게 -->
+<filter id="wob" x="-6%" y="-4%" width="112%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
 <div class="wrap">
   <header class="top">
     <h1>건강이 취미입니다.</h1>
@@ -328,12 +420,17 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
   <main id="v-write">
     <section class="card">
       <h2 id="formTitle">있었던 일을 적어 두세요</h2>
-      <p class="cue" id="formCue">생각나는 대로 적어요. 나누는 건 나중에 해요.</p>
+      <p class="cue" id="formCue">생각나는 대로 적어요. 구경하기에 넣을 곳은 앱이 골라 줘요.</p>
       <label class="dayrow">있었던 날 <input type="date" id="day"> <small id="dayNote"></small></label>
       <label class="vh" for="text">적을 내용</label>
       <textarea id="text" maxlength="5000" placeholder="예: 아침에 꿀을 한 숟갈 먹었더니 속이 편했다."></textarea>
       <ol class="slots" id="photos" aria-label="넣은 사진"></ol>
       <ol class="slots" id="videos" aria-label="넣은 영상"></ol>
+      <div class="caubox" id="cauBox" hidden>
+        <div class="linkhead"><span>⚠️ 주의할 점</span><button type="button" class="x" id="cauClose" aria-label="주의할 점 칸 지우기">×</button></div>
+        <label class="vh" for="caution">주의할 점</label>
+        <textarea id="caution" maxlength="1000" placeholder="예: 빈속에 먹으면 속이 쓰릴 수 있어요."></textarea>
+      </div>
       <div class="linkbox" id="linkBox" hidden>
         <div class="linkhead"><span>영상 주소 (유튜브 등)</span><button type="button" class="x" id="linkClose" aria-label="영상 주소 칸 모두 지우기">×</button></div>
         <div id="linkRows"></div>
@@ -343,7 +440,9 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
         <label class="btn"><input type="file" class="vh" id="pickPhoto" accept="image/*" multiple>＋ 사진</label>
         <label class="btn"><input type="file" class="vh" id="pickVideo" accept="video/*" multiple>＋ 영상</label>
         <button type="button" class="btn" id="addLink">＋ 영상 주소</button>
+        <button type="button" class="btn" id="addCau">＋ 주의할 점</button>
       </div>
+      <p class="where" id="where" hidden></p>
       <div class="btns">
         <button type="button" class="btn main" id="save">모아 두기</button>
         <button type="button" class="btn" id="cancel" hidden>그만두기</button>
@@ -384,6 +483,11 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
       </div>
       </details>
     </section>
+  </main>
+
+  <!-- ========== 구경하기 ========== -->
+  <main id="v-look" hidden>
+    <section class="card" id="lookCard"></section>
   </main>
 
   <!-- ========== 모은 것 ========== -->
@@ -449,6 +553,7 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 <!-- 아래 메뉴 -->
 <nav class="tabbar" aria-label="화면 고르기">
   <a href="#write" data-v="write"><span class="ti" aria-hidden="true">✏️</span>적기</a>
+  <a href="#look" data-v="look"><span class="ti" aria-hidden="true">👀</span>구경하기</a>
   <a href="#list" data-v="list"><span class="ti" aria-hidden="true">📚</span>모은 것<span class="n" id="tabCount"></span></a>
   <a href="#send" data-v="send"><span class="ti" aria-hidden="true">📤</span>보내기</a>
   <button type="button" id="helpBtn"><span class="ti" aria-hidden="true">❓</span>도움말</button>
@@ -492,6 +597,20 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
     <p class="say" id="sSay" role="status"></p>
   </div>
 </div>
+<!-- 넣을 곳 고르기(구경하기의 어디에 넣을지) -->
+<div class="sheet" id="placeSheet" hidden role="dialog" aria-modal="true" aria-labelledby="plT">
+  <div class="in">
+    <div class="fhead"><h2 id="plT">📍 넣을 곳</h2><button type="button" class="x" id="plClose" aria-label="닫기">×</button></div>
+    <ul class="plnow" id="plNow" aria-label="넣을 곳"></ul>
+    <p class="mnote" id="plNone">아직 없어요. 구경하기에는 안 보이고 모은 것에만 있어요.</p>
+    <p class="plstep">＋ 더 넣기: 어디에?</p>
+    <div class="plpick" id="plArea"></div>
+    <div class="plpick" id="plPic"></div>
+    <div class="plpick" id="plPart"></div>
+    <div class="btns"><button type="button" class="btn main" id="plSave">이대로 하기</button></div>
+    <button type="button" class="linkbtn" id="plAuto">앱이 알아서 고르게 두기</button>
+  </div>
+</div>
 <!-- 도움말: 긴 설명은 모두 여기에(아래 메뉴 '도움말') -->
 <div class="sheet" id="helpSheet" hidden role="dialog" aria-modal="true" aria-labelledby="helpT">
   <div class="in">
@@ -499,10 +618,22 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
     <p class="cue">궁금한 것을 눌러 보세요.</p>
     <details class="help" id="h-write"><summary>✏️ 적기</summary>
       <ul>
-        <li>몸에서 느낀 것, 먹은 것, 해 본 것을 생각나는 대로 적어요. 나누는 건 나중에 해요.</li>
+        <li>몸에서 느낀 것, 먹은 것, 해 본 것을 생각나는 대로 적어요. 구경하기의 어디에 넣을지는 앱이 골라 줘요.</li>
         <li>＋ 사진, ＋ 영상, ＋ 영상 주소로 같이 넣을 수 있어요. 영상 주소는 5개까지예요.</li>
         <li>적다 만 글은 앱을 닫아도 남아 있어요.</li>
         <li>모은 것을 고쳐도 고치기 전 것은 그대로 남아요.</li>
+        <li>＋ 주의할 점: 조심할 것을 따로 적어 둬요. 기록을 열면 빨간 칸에 보여요.</li>
+        <li>📍 넣을 곳: 적는 동안 앱이 구경하기의 어디에 넣을지 보여 줘요. '고치기'로 바꿀 수 있어요.</li>
+      </ul>
+    </details>
+    <details class="help" id="h-look"><summary>👀 구경하기</summary>
+      <ul>
+        <li>모아 둔 것을 몸 그림, 자세, 음식에 나눠서 보여 줘요.</li>
+        <li>저장하면 적은 글과 이름표를 보고 앱이 넣을 곳을 골라요. 예: '목이 뻐근해서 스트레칭을 했다' → 겉모습 › 목, 자세 › 스트레칭</li>
+        <li>그림에서 부위를 누르거나 그림 밑의 이름을 누르면 어디 있는지 알려 주고, 거기 넣은 것을 보여 줘요. 그림은 위쪽 줄을 옆으로 밀어서 골라요.</li>
+        <li>넣을 곳이 틀리면 그 기록을 열고 '넣을 곳 고치기'를 눌러요. 한 번 고른 곳은 앱이 바꾸지 않아요.</li>
+        <li>넣을 곳을 못 찾은 것(기분, 수면 같은 것)은 모은 것에만 있어요. 지우거나 잃어버리는 것은 없어요.</li>
+        <li>'✏️ 여기에 적기'를 누르면 그곳에 넣을 글을 바로 적을 수 있어요.</li>
       </ul>
     </details>
     <details class="help" id="h-list"><summary>📚 모은 것 보기</summary>
@@ -584,10 +715,13 @@ video{width:100%;max-height:60vh;border:3px solid var(--ink);border-radius:14px;
 <script src="pack.js"></script>
 <script src="heic.js"></script>
 <script src="ai.js"></script>
+<script src="site.js"></script>
+<script src="look.js"></script>
 <script>
 'use strict';
 /* 건강이 취미입니다. 모으기 앱(휴대폰)
    적기: 글·사진·영상·영상 주소를 적어 휴대폰 안에 쌓는다. 나누기(분류)는 나중에 한다.
+   구경하기: 모은 것을 몸 그림·자세·음식에 나눠 보여 준다(컴퓨터 사이트의 구경하기를 옮겨 온 것).
    모은 것: 쌓인 것을 보고 고치거나 지운다.
    내보내기: 파일 하나로 묶어 보낸다(컴퓨터 사이트의 '가져오기'가 받는다). 저장은 store.js가 한다. */
 const S = STORE;
@@ -609,7 +743,7 @@ function dayText(day) {
   return (+m[1] !== y ? m[1] + '년 ' : '') + (+m[2]) + '월 ' + (+m[3]) + '일 (' + WEEK[d.getDay()] + ')';
 }
 let toastT = 0;
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), Math.min(6000, 2600 + Math.max(0, t.length - 30) * 40)); }
 
 /* ---------- 저장된 것 ---------- */
 let ENTRIES = [], MEDIA = new Map(), UNSENT = new Set(), loaded = false;
@@ -635,23 +769,25 @@ async function load() {
   $('tabCount').textContent = ENTRIES.length ? ENTRIES.length : '';
   $('countLine').innerHTML = '';
   drawList();
+  drawLook();
   drawSend();
   drawAi();
 }
 
-/* ---------- 세 칸 오가기(아래 메뉴). #list/기록번호 는 그 기록 자세히 보기 ---------- */
-const VIEWS = ['write', 'list', 'send'];
+/* ---------- 네 칸 오가기(아래 메뉴). #list/기록번호 는 그 기록 자세히 보기, #look/… 는 구경하기 ---------- */
+const VIEWS = ['write', 'look', 'list', 'send'];
 const detailId = () => { const m = /^#list\/(.+)$/.exec(location.hash); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch (e) { return ''; } };
-let listY = 0, fromList = false, wasDetail = false;
+let listY = 0, fromList = false, wasDetail = false, backTo = '#list';
 function show() {
   const h = location.hash.slice(1).split('/')[0], v = VIEWS.includes(h) ? h : 'write';
   VIEWS.forEach(k => { $('v-' + k).hidden = k !== v; });
   document.querySelectorAll('.tabbar a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (v === 'send') drawSend();
   if (v === 'list') drawList();
+  if (v === 'look') drawLook();
 }
 window.addEventListener('hashchange', () => {
-  const back = wasDetail && location.hash === '#list';   /* 자세히 보다가 목록으로 돌아오면 보던 자리로 */
+  const back = wasDetail && fromList && location.hash === backTo;   /* 자세히 보다가 목록(또는 구경하기)으로 돌아오면 보던 자리로 */
   show();
   wasDetail = !!detailId();
   if (wasDetail && !fromList) listY = 0;
@@ -660,6 +796,8 @@ window.addEventListener('hashchange', () => {
 });
 /* 목록으로: 목록에서 들어왔으면 뒤로 가기(휴대폰의 뒤로 가기와 같게) */
 const goList = () => { if (fromList) history.back(); else location.hash = '#list'; };
+/* 기록 자세히 보기로(돌아올 자리를 적어 둔다) */
+const openEntry = id => { listY = window.scrollY; fromList = true; backTo = location.hash || '#write'; location.hash = '#list/' + encodeURIComponent(id); };
 /* 글을 쓰는 동안(휴대폰 자판이 올라오면) 아래 메뉴는 숨긴다 */
 if (matchMedia('(pointer: coarse)').matches) {
   document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('textarea, input:not([type]), input[type=text], input[type=url], input[type=search], input[type=password]')) document.body.classList.add('typing'); });
@@ -668,16 +806,22 @@ if (matchMedia('(pointer: coarse)').matches) {
 
 /* ==================== 적기 ==================== */
 const MAX_LINKS = 5;
-const blank = () => ({ id: null, day: S.ymd(new Date()), text: '', links: [], photos: [], videos: [] });
+/* caution: 주의할 점. pin: 구경하기의 '여기에 적기'로 정한 곳. places: '넣을 곳 고치기'로 고른 곳(null이면 앱이 고른다) */
+const blank = () => ({ id: null, day: S.ymd(new Date()), text: '', links: [], photos: [], videos: [], caution: '', cauOpen: false, pin: null, places: null });
 let fresh = blank(), editing = null, busy = false;
 const cur = () => editing || fresh;
 (function () {   /* 적다 만 글이 있으면 되살린다(앱이 닫혀도 글은 남게) */
   try {
     const d = JSON.parse(keep.get(DRAFT) || 'null');
-    if (d) { fresh.text = d.text || ''; fresh.links = (Array.isArray(d.links) ? d.links : d.link ? [d.link] : []).map(String).slice(0, MAX_LINKS); }
+    if (d) {
+      fresh.text = d.text || ''; fresh.links = (Array.isArray(d.links) ? d.links : d.link ? [d.link] : []).map(String).slice(0, MAX_LINKS);
+      fresh.caution = String(d.caution || '').slice(0, 1000); fresh.cauOpen = !!fresh.caution;
+      fresh.pin = d.pin ? S.placeList([d.pin])[0] || null : null;
+      fresh.places = Array.isArray(d.places) ? S.placeList(d.places) : null;
+    }
   } catch (e) {}
 })();
-const keepDraft = () => { if (!editing) { if (fresh.text || fresh.links.some(u => u.trim())) keep.set(DRAFT, JSON.stringify({ text: fresh.text, links: fresh.links })); else keep.del(DRAFT); } };
+const keepDraft = () => { if (!editing) { const f = fresh; if (f.text || f.links.some(u => u.trim()) || f.caution || f.pin || Array.isArray(f.places)) keep.set(DRAFT, JSON.stringify({ text: f.text, links: f.links, caution: f.caution, pin: f.pin, places: f.places })); else keep.del(DRAFT); } };
 const say = (t, bad) => { $('say').textContent = t; $('say').classList.toggle('bad', !!bad); if (bad && t) $('toast').classList.remove('on'); };
 const itemName = s => s.kept ? s.kept.name : s.name;
 
@@ -702,12 +846,14 @@ const ytBtn = v => '<button type="button" class="yt" data-yt="' + v.id + '" data
 function drawForm() {
   const f = cur();
   $('formTitle').textContent = editing ? '모은 것 고치기' : '있었던 일을 적어 두세요';
-  $('formCue').textContent = editing ? editing.made + '에 적은 것을 고쳐요. 고치기 전 것도 남아요.' : '생각나는 대로 적어요. 나누는 건 나중에 해요.';
+  $('formCue').textContent = editing ? editing.made + '에 적은 것을 고쳐요. 고치기 전 것도 남아요.' : '생각나는 대로 적어요. 구경하기에 넣을 곳은 앱이 골라 줘요.';
   $('day').value = f.day;
   $('dayNote').textContent = f.day === S.ymd(new Date()) ? '오늘' : dayText(f.day);
   if ($('text').value !== f.text) $('text').value = f.text;
   drawLinks();
   drawItems();
+  drawCau();
+  drawWhere();
   $('save').textContent = editing ? '고친 것 저장' : '모아 두기';
   $('cancel').hidden = !editing;
 }
@@ -740,7 +886,37 @@ const focusLink = i => { const el = document.querySelector('[data-li="' + i + '"
 /* 아직 저장 안 한 사진·영상 주소를 놓아 준다 */
 const letGo = f => f.photos.concat(f.videos).forEach(s => { if (s.url) URL.revokeObjectURL(s.url); });
 
-$('text').addEventListener('input', e => { cur().text = e.target.value; keepDraft(); if ($('say').textContent) say(''); });
+$('text').addEventListener('input', e => { cur().text = e.target.value; keepDraft(); if ($('say').textContent) say(''); clearTimeout(whereT); whereT = setTimeout(drawWhere, 300); });
+/* 주의할 점 칸 */
+function drawCau() {
+  const f = cur(), open = !!(f.cauOpen || f.caution);
+  $('cauBox').hidden = !open;
+  $('addCau').hidden = open;
+  if ($('caution').value !== f.caution) $('caution').value = f.caution;
+}
+$('addCau').addEventListener('click', () => { cur().cauOpen = true; drawCau(); $('caution').focus(); });
+$('cauClose').addEventListener('click', () => { const f = cur(); f.caution = ''; f.cauOpen = false; keepDraft(); drawCau(); $('addCau').focus(); });
+$('caution').addEventListener('input', e => { cur().caution = e.target.value; keepDraft(); });
+/* 넣을 곳(구경하기): 적는 동안 한 줄로 보여 준다 */
+let whereT = 0;
+function formPlaces(f) {
+  if (Array.isArray(f.places)) return f.places.filter(okPlace);
+  const o = f.orig, same = !!o && S.textKey(f.text) === S.textKey(o.text);
+  const auto = autoPlaces({ id: 'form', text: f.text, links: f.links, tags: same ? o.tags : [], tagOf: same ? o.tagOf : '', guides: o ? o.guides : null });
+  const out = [], seen = new Set();
+  (f.pin ? [f.pin] : []).concat(auto).forEach(p => { const k = placeKey(p); if (okPlace(p) && !seen.has(k)) { seen.add(k); out.push(p); } });
+  return out;
+}
+/* 저장할 때 넣을 곳: 고른 것(배열) 또는 undefined(앱이 고른다) */
+const formFinal = f => Array.isArray(f.places) ? f.places : f.pin ? formPlaces(f) : undefined;
+function drawWhere() {
+  const f = cur(), el = $('where'), has = !!(f.text.trim() || Array.isArray(f.places) || f.pin);
+  el.hidden = !has;
+  if (!has) return;
+  const list = formPlaces(f);
+  el.innerHTML = '📍 ' + (list.length ? '넣을 곳: <b>' + list.map(p => esc(placeLabel(p))).join('</b> · <b>') + '</b>' : '구경하기에 넣을 곳: 아직 없음') +
+    ' <button type="button" class="linkbtn" data-plpick="form">' + (list.length ? '고치기' : '고르기') + '</button>';
+}
 $('day').addEventListener('change', e => { cur().day = e.target.value || S.ymd(new Date()); drawForm(); });
 $('linkRows').addEventListener('input', e => {
   const i = Number(e.target.dataset.li);
@@ -801,8 +977,9 @@ async function pick(files, kind) {
 $('pickPhoto').addEventListener('change', e => { pick(e.target.files, 'photo'); e.target.value = ''; });
 $('pickVideo').addEventListener('change', e => { pick(e.target.files, 'video'); e.target.value = ''; });
 $('v-write').addEventListener('click', e => {
-  const t = e.target.closest('[data-dropphoto],[data-dropvideo],[data-yt]');
+  const t = e.target.closest('[data-dropphoto],[data-dropvideo],[data-yt],[data-plpick]');
   if (!t) return;
+  if (t.dataset.plpick) return openPlaces('form');
   if (t.dataset.yt) return playYt(t);
   const f = cur(), isPhoto = t.dataset.dropphoto !== undefined, list = isPhoto ? f.photos : f.videos;
   const [gone] = list.splice(+(isPhoto ? t.dataset.dropphoto : t.dataset.dropvideo), 1);
@@ -820,7 +997,8 @@ $('save').addEventListener('click', async () => {
   const now = new Date();
   const items = f.photos.concat(f.videos).map(s => s.kept ? s.kept : { file: S.newMediaName(s.ext, now), name: s.name, blob: s.blob });
   try {
-    const e = await S.saveEntry({ id: f.id, day: f.day, text: f.text, links, items });
+    const e = await S.saveEntry({ id: f.id, day: f.day, text: f.text, links, items, caution: f.caution, places: formFinal(f) });
+    if (f.id && f.placesReset && !Array.isArray(f.places)) await S.setPlaces(f.id, null);   /* '앱이 알아서 고르게 두기' */
     const q = aiQueue(e);   /* AI: 이름표와 영상 정리를 할 일에 넣는다 */
     if (q.t) aiFresh = e.id;
     if (q.g) aiFreshG = e.id;
@@ -833,7 +1011,13 @@ $('save').addEventListener('click', async () => {
     if (was) {
       toast('고쳤어요. 고치기 전 것도 남아 있어요.' + (q.t && !aiOff('t') ? ' 🏷️ 이름표도 다시 붙여요.' : '') + (q.g ? (aiOff('g') ? ' 🎬 영상 정리는 주인이 쓰지 않게 해 두었어요.' : ' 🎬 영상도 정리해요.') : ''));
       location.hash = '#list/' + encodeURIComponent(e.id);
-    } else { toast('모아 뒀어요. 지금까지 ' + ENTRIES.length + '개 모았어요.' + (q.t && !aiOff('t') ? ' 🏷️ 이름표를 붙이는 중…' : '') + (q.g ? (aiOff('g') ? ' 🎬 영상 정리는 주인이 쓰지 않게 해 두었어요.' : ' 🎬 영상도 정리해요.') : '')); window.scrollTo(0, 0); }
+    } else {
+      const saved = ENTRIES.find(x => x.id === e.id) || e, pl = placesOf(saved);
+      const where = !pl.length ? ' 지금까지 ' + ENTRIES.length + '개 모았어요.' : pl.length > 2 ? ' 📍 ' + pl.length + '곳에 넣었어요 (' + pl.slice(0, 2).map(placeLabel).join(', ') + ' …).'
+        : ' 📍 ' + pl.map(placeLabel).join(', ') + '에 넣었어요.';
+      toast('모아 뒀어요.' + where + (q.t && !aiOff('t') ? ' 🏷️ 이름표를 붙이는 중…' : '') + (q.g ? (aiOff('g') ? ' 🎬 영상 정리는 주인이 쓰지 않게 해 두었어요.' : ' 🎬 영상도 정리해요.') : ''));
+      window.scrollTo(0, 0);
+    }
     if (q.t || q.g) aiRun();
   } catch (err) {
     say(!err ? '저장하지 못했어요.' : err.name === 'Empty' ? '적은 것이 없어요.' : err.name === 'ReadError' ? err.message
@@ -849,13 +1033,307 @@ function startEdit(id) {
   if (editing) letGo(editing);
   const fs = e.files || [], links = e.links || [];
   editing = { id: e.id, made: e.made, day: e.day, text: e.text || '', links: links.slice(0, MAX_LINKS),
-    photos: fs.filter(x => x.kind !== 'video').map(x => ({ kept: x })), videos: fs.filter(x => x.kind === 'video').map(x => ({ kept: x })) };
+    photos: fs.filter(x => x.kind !== 'video').map(x => ({ kept: x })), videos: fs.filter(x => x.kind === 'video').map(x => ({ kept: x })),
+    caution: e.caution || '', cauOpen: !!e.caution, pin: null, places: Array.isArray(e.places) ? S.placeList(e.places) : null, orig: e };
   say('');
   location.hash = '#write';
   drawForm();
 }
 /* 넣어 놓고 아직 저장 안 한 사진·영상이 있으면 창을 닫기 전에 한 번 묻는다 */
 window.addEventListener('beforeunload', e => { const f = cur(); if (f.photos.some(s => s.blob) || f.videos.some(s => s.blob)) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ==================== 구경하기 ====================
+   모은 것을 겉모습(몸 그림 8장), 자세, 음식에 나눠서 보여 준다. 그림과 이름은 look.js와 site.js(컴퓨터 사이트와 같은 것).
+   넣은 곳: 사람이 고른 것(e.places)이 있으면 그것, 없으면 글·AI 이름표·영상 정리 이름표의 낱말을 보고 그때그때 고른다.
+   주소: #look(처음) / #look/body/그림/부위 / #look/pose/종류/이름 / #look/food/종류/이름. 안에서 고르는 것은 주소만 바꾼다(뒤로 가기는 처음으로) */
+const LK = window.LOOK, SITE_ = window.SITE, AREA_IDS = ['body', 'pose', 'food'];
+const lkPics = a => LK.AREA[a].pics;
+const layerOf = id => LK.LAYERS.find(L => L.id === id);
+const kindIn = (a, id) => lkPics(a).find(K => K.id === id);
+const partName = (L, id) => { const x = L && (L.parts || []).find(q => q[0] === id); return x ? x[1] : ''; };
+const placeKey = p => p.to === 'body' ? 'b/' + p.layer + '/' + (p.part || '') : p.to + '/' + p.kind + '/' + (p.name || '');
+const okPlace = p => !!p && (p.to === 'body' ? !!layerOf(p.layer) && (!p.part || !!partName(layerOf(p.layer), p.part)) : (p.to === 'pose' || p.to === 'food') && !!kindIn(p.to, p.kind));
+function placeLabel(p) {
+  if (p.to === 'body') { const L = layerOf(p.layer); return p.part ? L.name + ' › ' + partName(L, p.part) : L.name + ' 그림'; }
+  return LK.AREA[p.to].name + ' › ' + kindIn(p.to, p.kind).name + (p.name ? ' › ' + p.name : '');
+}
+const lookHash = p => '#look/' + p.to + '/' + (p.to === 'body' ? p.layer + (p.part ? '/' + p.part : '') : p.kind + (p.name ? '/' + encodeURIComponent(p.name) : ''));
+
+/* ---------- 낱말로 넣을 곳 고르기 ---------- */
+const SPLIT = /[\s,.!?~·…()[\]{}"'“”‘’:;/#+=*&^%$@|<>]+/;
+const JOSA = /^(.+?)(이랑|에서|으로|까지|부터|처럼|만큼|하고|이나|이|가|은|는|을|를|도|에|의|만|과|와|랑|로|나|쪽)$/;
+const NOBARE = new Set(['등', '장', '위', '귀', '간']);   /* 한 글자로만 쓰면 다른 뜻이 많은 말(등 = 따위, 위 = 위쪽 …) */
+/* 몸 그림의 어디인지. 한 글자 이름(목, 손, 배 …)은 그 글자 그대로이거나 뒤에 '이·가·을…'이 붙었을 때만 */
+function bodyOf(w) {
+  const p = SITE_.guessPlace(w);
+  if (p) return p.word.length === 1 && NOBARE.has(w) ? null : p;
+  const m = JOSA.exec(w);
+  if (!m || m[1].length !== 1) return null;
+  if (m[1] === '위' && /^(에|에서|로|으로|까지|부터|쪽|나)$/.test(m[2])) return null;
+  const q = SITE_.placeOf(m[1]);
+  return q && q.word === m[1] ? q : null;
+}
+/* 자세·음식의 어느 종류인지. name: 그 안에서 보여 줄 이름(움직이는 말이면 이름 없이 종류만) */
+const VERBY = /(다|요|고|서|며|니|면|었|았|는|던|게|지)$/;
+function shelfOf(w) {
+  const c = [], m = JOSA.exec(w), h = /^(.{2,}?)(했|하|해|함|할|한)[가-힣]*$/.exec(w);
+  if (m) c.push(m[1]);
+  if (h) c.push(h[1]);
+  c.push(w);
+  for (const to of ['pose', 'food']) for (const x of c) {
+    const kind = SITE_.kindOf(null, to, x);
+    if (kind === 'etc') continue;
+    let name = x.length <= 12 ? x : '';
+    if (to === 'pose' && VERBY.test(name)) name = '';
+    if (name.length >= 2 && kindIn(to, kind).name.replace(/\s/g, '').includes(name)) name = '';   /* '요가' 안의 '요가'는 이름 없이 */
+    return { to, kind, name };
+  }
+  return null;
+}
+const LIMITS = { body: 4, pose: 3, food: 4 }, autoMemo = new Map();
+function autoPlaces(e) {
+  const tags = (S.tagged(e) ? e.tags || [] : []).concat(...Object.values(guidesOf(e)).map(g => g.tags || []));
+  const key = JSON.stringify([e.text || '', tags]), m = autoMemo.get(e.id);
+  if (m && m.key === key) return m.list;
+  const words = String(e.text || '').replace(/https?:\/\/\S+/g, ' ').split(SPLIT).concat(tags.join(' ').split(SPLIT)).filter(w => w && w.length <= 20);
+  const out = [], at = new Map(), n = { body: 0, pose: 0, food: 0 };
+  const add = p => {
+    const k = p.to === 'body' ? placeKey(p) : p.to + '/' + p.kind;   /* 자세·음식은 종류마다 하나(이름이 있는 쪽) */
+    const was = at.get(k);
+    if (was) { if (!was.name && p.name) was.name = p.name; return; }
+    if (n[p.to] >= LIMITS[p.to]) return;
+    n[p.to]++; at.set(k, p); out.push(p);
+  };
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i], nx = words[i + 1];
+    if (nx) {   /* 두 낱말 이름(어깨 근육, 몸 전체 …) */
+      const j = JOSA.exec(nx), two = w + ' ' + (j ? j[1] : nx), q = SITE_.placeOf(two);
+      if (q && q.word === two) { add({ to: 'body', layer: q.layer, part: q.part }); i++; continue; }
+    }
+    const b = bodyOf(w);
+    if (b) { add({ to: 'body', layer: b.layer, part: b.part }); continue; }
+    const x = shelfOf(w);
+    if (x) add(x);
+  }
+  autoMemo.set(e.id, { key, list: out });
+  return out;
+}
+const placesOf = e => (Array.isArray(e.places) ? e.places : autoPlaces(e)).filter(okPlace);
+/* 기록 자세히 보기의 '📍 넣은 곳' 줄 */
+function plHtml(e) {
+  const pl = placesOf(e);
+  return '<div class="plrow">' + pl.map(p => '<a class="pl" href="' + lookHash(p) + '">📍 ' + esc(placeLabel(p)) + '</a>').join('') +
+    (pl.length ? '' : '<span class="mnote">📍 구경하기에는 아직 안 넣었어요.</span>') +
+    '<button type="button" class="linkbtn" data-plpick="' + esc(e.id) + '">' + (pl.length ? '넣을 곳 고치기' : '넣을 곳 고르기') + '</button></div>';
+}
+
+/* ---------- 구경하기 화면 ---------- */
+function lookIndex() {   /* 'a:겉모습', 'p:그림', 's:그림/부위(또는 이름)' → 그곳에 넣은 기록들 */
+  const ix = new Map();
+  const put = (k, e) => { const a = ix.get(k); if (!a) ix.set(k, [e]); else if (a[a.length - 1] !== e) a.push(e); };
+  ENTRIES.forEach(e => placesOf(e).forEach(p => {
+    const pic = p.to + '/' + (p.to === 'body' ? p.layer : p.kind);
+    put('a:' + p.to, e); put('p:' + pic, e); put('s:' + pic + '/' + (p.to === 'body' ? p.part || '' : p.name || ''), e);
+  }));
+  return ix;
+}
+function lookRoute() {
+  const a = location.hash.slice(1).split('/');
+  if (a[0] !== 'look' || !AREA_IDS.includes(a[1])) return { area: null };
+  let sel = null;
+  try { sel = a.length > 3 ? decodeURIComponent(a.slice(3).join('/')) || null : null; } catch (e) {}
+  return { area: a[1], pic: a[2] || '', sel };
+}
+const routeHash = r => '#look' + (r.area ? '/' + r.area + '/' + (r.pic || '') + (r.sel ? '/' + encodeURIComponent(r.sel) : '') : '');
+function lookGo(r, push) {
+  if (push) { location.hash = routeHash(r); return; }
+  history.replaceState(history.state, '', routeHash(r));
+  drawLook();
+}
+const COVER = { body: () => [LK.svgOf(LK.LAYERS[0], 'thumb'), LK.LAYERS[0].tint], pose: () => [LK.PIC.pose, '#e4f3fd'], food: () => [LK.PIC.food, '#fff3c4'] };
+let lkFig = '', lkBelow = null, lkShown = 30, lkFor = '';
+function drawLook() {
+  if ($('v-look').hidden) return;
+  const box = $('lookCard'), r = lookRoute(), ix = lookIndex(), cnt = k => (ix.get(k) || []).length, nw = newsGet();
+  if (!r.area) {
+    lkFig = ''; lkBelow = null;
+    const total = ENTRIES.filter(e => placesOf(e).length).length;
+    box.innerHTML = '<h2>👀 구경하기</h2><div class="lkcover">' + AREA_IDS.map(a => {
+      const c = COVER[a](), n = cnt('a:' + a);
+      return '<button type="button" class="lkc" data-lka="' + a + '"><span class="lkp" style="background:' + c[1] + '">' + c[0] + '</span><span class="nm">' + LK.AREA[a].name + '</span>' + (n ? '<span class="lkn">' + n + '</span>' : '') + '</button>';
+    }).join('') + '</div><p class="lkhint">' + (!loaded ? '살펴보는 중이에요…' : total ? '보고 싶은 것을 눌러 보세요.'
+      : ENTRIES.length ? '아직 구경하기에 넣은 것이 없어요. 모은 것에서 기록을 열고 \'넣을 곳 고르기\'를 눌러 보세요.' : '적기에서 적어 두면 맞는 곳에 저절로 들어와요.') + '</p>';
+    return;
+  }
+  const pics = lkPics(r.area), body = r.area === 'body';
+  let i = pics.findIndex(P => P.id === r.pic);
+  if (i < 0) {   /* 처음 들어오면: 겉모습은 첫 그림, 자세·음식은 넣은 것이 있는 첫 종류 */
+    i = body ? 0 : Math.max(0, pics.findIndex(K => cnt('p:' + r.area + '/' + K.id)));
+    r.pic = pics[i].id; r.sel = null;
+    history.replaceState(history.state, '', routeHash(r));
+  }
+  const P = pics[i], pk = r.area + '/' + P.id;
+  const sel = body ? (r.sel && partName(P, r.sel) ? r.sel : null) : r.sel;
+  if (lkFor !== pk + '/' + (sel || '')) { lkFor = pk + '/' + (sel || ''); lkShown = PAGE; }
+  if (lkFig !== pk) {
+    lkFig = pk; lkBelow = null;
+    box.innerHTML = '<div class="lkhead"><button type="button" class="btn small" data-lkhome="1">◀ 처음</button><h2>' + LK.AREA[r.area].name + '</h2></div>' +
+      '<div class="lkstrip" id="lkStrip" aria-label="그림 고르기"></div>' +
+      '<div class="lkstage" style="--tint:' + P.tint + '"><p class="lkname"><span class="dot" style="background:' + P.color + '"></span>' + esc(P.name) + '</p>' +
+      '<button type="button" class="nav" data-lknav="-1" aria-label="앞 그림">‹</button><div id="lkFig">' + LK.svgOf(P, 'fig') + '</div>' +
+      '<button type="button" class="nav" data-lknav="1" aria-label="다음 그림">›</button></div>' +
+      '<div class="lkchips" id="lkChips"></div><div id="lkBelow"></div>';
+    const names = Object.fromEntries(P.parts || []);
+    box.querySelectorAll('#lkFig .part').forEach(g => {   /* 부위 이름(길게 누르면 보임)과, 가는 선도 누르기 쉽게 넓은 자리 */
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      t.textContent = names[g.dataset.part] || '';
+      g.prepend(t);
+      g.querySelectorAll('.ln').forEach(el => { const h = el.cloneNode(false); h.setAttribute('class', 'hit'); el.after(h); });
+    });
+  }
+  /* 그림 고르기 줄(넣은 수가 바뀔 수 있어서 늘 다시 그린다) */
+  const strip = $('lkStrip'), sl = strip.scrollLeft;
+  strip.innerHTML = pics.map((K, k) => { const n = cnt('p:' + r.area + '/' + K.id);
+    return '<button type="button" class="lkt" data-lkpic="' + K.id + '" aria-pressed="' + (k === i) + '">' + LK.svgOf(K, 'thumb') + '<span>' + esc(K.name) + '</span>' + (n ? '<span class="lkn">' + n + '</span>' : '') + '</button>'; }).join('');
+  strip.scrollLeft = sl;
+  const on = strip.querySelector('[aria-pressed=true]');
+  if (on && (on.offsetLeft < strip.scrollLeft || on.offsetLeft + on.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
+  const fig = box.querySelector('#lkFig .fig');
+  fig.classList.toggle('has-sel', !!(body && sel));
+  fig.querySelectorAll('.part').forEach(g => g.classList.toggle('is-on', !!body && g.dataset.part === sel));
+  /* 이름들: 겉모습은 부위 이름, 자세·음식은 그 종류에 넣은 이름 */
+  let chips = [];
+  if (body) chips = (P.parts || []).map(x => [x[0], x[1], cnt('s:' + pk + '/' + x[0])]);
+  else {
+    const m = new Map();
+    (ix.get('p:' + pk) || []).forEach(e => placesOf(e).forEach(p => { if (p.to === r.area && p.kind === P.id && p.name) m.set(p.name, (m.get(p.name) || 0) + 1); }));
+    if (m.size) chips = [['', '모두', 0]].concat([...m].map(x => [x[0], x[0], x[1]]));
+  }
+  const ch = $('lkChips');
+  ch.hidden = !chips.length;
+  ch.innerHTML = chips.map(x => '<button type="button" class="lkchip" data-lksel="' + esc(x[0]) + '" aria-pressed="' + ((x[0] || null) === sel) + '">' + esc(x[1]) + (x[2] ? '<b>' + x[2] + '</b>' : '') + '</button>').join('');
+  const con = ch.querySelector('[aria-pressed=true]');
+  if (con && (con.offsetLeft < ch.scrollLeft || con.offsetLeft + con.offsetWidth > ch.scrollLeft + ch.clientWidth)) ch.scrollLeft = con.offsetLeft - 20;
+  /* 그곳에 넣은 것 */
+  let list, say;
+  if (body) {
+    list = ix.get('s:' + pk + '/' + (sel || '')) || [];
+    if (sel) { const nm = partName(P, sel); say = '<p class="lksay"><span class="bubble"><strong>' + esc(nm) + '</strong>' + SITE_.josa(nm, '은', '는') + ' 여기 있어요!' + (list.length ? '<small>넣은 것 ' + list.length + '개</small>' : '') + '</span></p>'; }
+    else say = '<p class="lkhint">그림이나 이름을 누르면 어디 있는지 알려 줘요.</p>' + (list.length ? '<p class="lksub">🖼️ ' + esc(P.name) + ' 그림 전체에 넣은 것</p>' : '');
+  } else {
+    list = ix.get(sel ? 's:' + pk + '/' + sel : 'p:' + pk) || [];
+    say = sel ? '<p class="lksay"><span class="bubble"><strong>' + esc(sel) + '</strong>에 넣은 것이에요.</span></p>' : '';
+  }
+  if (!list.length && (sel || !body)) say += '<p class="lkhint">' + (loaded ? '아직 여기 넣은 것이 없어요.' : '살펴보는 중이에요…') + '</p>';
+  const html = say + (list.length ? '<ul class="entries">' + list.slice(0, lkShown).map(e => miniHtml(e, nw.has(e.id))).join('') +
+    (list.length > lkShown ? '<li class="more"><button type="button" class="btn small" data-lkmore="1">더 보기 (' + (list.length - lkShown) + '개 더)</button></li>' : '') + '</ul>' : '') +
+    '<div class="btns"><button type="button" class="btn" data-lkwrite="1">✏️ 여기에 적기</button></div>';
+  if (html !== lkBelow) { lkBelow = html; $('lkBelow').innerHTML = html; fillMedia($('lkBelow')); }
+}
+$('lookCard').addEventListener('click', e => {
+  const t = e.target.closest('[data-lka],[data-lkhome],[data-lkpic],[data-lknav],[data-lksel],[data-lkwrite],[data-lkmore],[data-open],[data-tag]');
+  const g = !t && e.target.closest('#lkFig .part');
+  const r = lookRoute();
+  if (g) { r.sel = r.sel === g.dataset.part ? null : g.dataset.part; return lookGo(r); }
+  if (!t) return;
+  if (t.dataset.lka) return lookGo({ area: t.dataset.lka, pic: '', sel: null }, true);
+  if (t.dataset.lkhome) { location.hash = '#look'; return; }
+  if (t.dataset.lkpic) { r.pic = t.dataset.lkpic; r.sel = null; return lookGo(r); }
+  if (t.dataset.lknav) { const ps = lkPics(r.area), k = ps.findIndex(P => P.id === r.pic); r.pic = ps[(k + +t.dataset.lknav + ps.length) % ps.length].id; r.sel = null; return lookGo(r); }
+  if (t.dataset.lksel !== undefined) { const v = t.dataset.lksel || null; r.sel = r.area === 'body' && r.sel === v ? null : v; return lookGo(r); }
+  if (t.dataset.lkmore) { lkShown += PAGE; return drawLook(); }
+  if (t.dataset.open) return openEntry(t.dataset.open);
+  if (t.dataset.tag) { $('find').value = '#' + t.dataset.tag; location.hash = '#list'; toast('#' + t.dataset.tag + ' 이름표가 붙은 것만 보여요. 찾기 칸을 비우면 다 보여요.'); return; }
+  if (t.dataset.lkwrite) {
+    const P = r.area === 'body' ? layerOf(r.pic) : kindIn(r.area, r.pic);
+    if (!P) return;
+    writeHere(r.area === 'body' ? { to: 'body', layer: P.id, part: r.sel && partName(P, r.sel) ? r.sel : null } : { to: r.area, kind: P.id, name: r.sel || '' });
+  }
+});
+/* '여기에 적기': 적기 칸에 넣을 곳을 정해 두고 간다 */
+function writeHere(p) {
+  if (editing) { toast('고치던 것을 먼저 저장하거나 그만두세요.'); location.hash = '#write'; return; }
+  fresh.pin = p; fresh.places = null;
+  keepDraft();
+  location.hash = '#write';
+  drawForm();
+  toast('📍 ' + placeLabel(p) + '에 넣을 글을 적어요.');
+}
+
+/* ---------- 넣을 곳 고르기(기록 하나, 또는 적고 있는 것) ---------- */
+let plFor = null, plList = [], plStart = '', plA = 'body', plP = null, plFrom = null;
+const plChip = (attr, v, t, on) => '<button type="button" class="lkchip" ' + attr + '="' + esc(v) + '" aria-pressed="' + !!on + '">' + esc(t) + '</button>';
+function openPlaces(target) {
+  let list;
+  if (target === 'form') list = formPlaces(cur());
+  else { const e = ENTRIES.find(x => x.id === target); if (!e) return; list = placesOf(e); }
+  plFor = target; plList = list.map(p => Object.assign({}, p)); plStart = JSON.stringify(plList);
+  const first = plList[0];
+  plA = first ? first.to : 'body'; plP = null;
+  plFrom = document.activeElement;
+  drawPl();
+  $('placeSheet').hidden = false;
+  $('placeSheet').querySelector('.in').scrollTop = 0;
+  $('plClose').focus();
+}
+function drawPl() {
+  $('plNow').innerHTML = plList.map((p, i) => '<li><span class="pl">📍 ' + esc(placeLabel(p)) + '</span><button type="button" class="x" data-plx="' + i + '" aria-label="' + esc(placeLabel(p)) + ' 빼기">×</button></li>').join('');
+  $('plNone').hidden = !!plList.length;
+  $('plArea').innerHTML = AREA_IDS.map(a => plChip('data-pla', a, LK.AREA[a].name, plA === a)).join('');
+  $('plPic').innerHTML = lkPics(plA).map(P => plChip('data-plp', P.id, P.name, plP === P.id)).join('');
+  let h = '';
+  if (plP && plA === 'body') {
+    const L = layerOf(plP), has = k => plList.some(x => placeKey(x) === k);
+    h = [['', L.name + ' 그림 전체']].concat(L.parts).map(x => plChip('data-plb', x[0], x[1], has('b/' + L.id + '/' + x[0]))).join('');
+  } else if (plP) h = '<div class="plname"><input id="plNameIn" maxlength="20" placeholder="이름(없어도 돼요)" aria-label="이름"><button type="button" class="btn small" data-plk="1">＋ 넣기</button></div>';
+  $('plPart').innerHTML = h;
+  const e = plFor === 'form' ? cur() : ENTRIES.find(x => x.id === plFor) || {};
+  $('plAuto').hidden = !(Array.isArray(e.places) || (plFor === 'form' && e.pin));
+}
+function closePl() { $('placeSheet').hidden = true; const f = plFrom; plFrom = null; if (f && f.focus && document.contains(f)) f.focus(); }
+function addPl(p) {
+  const k = placeKey(p), at = plList.findIndex(x => placeKey(x) === k);
+  if (at >= 0) plList.splice(at, 1);
+  else if (plList.length >= 12) { toast('넣을 곳은 12곳까지예요.'); return; }
+  else plList.push(p);
+  drawPl();
+}
+$('plClose').addEventListener('click', closePl);
+$('placeSheet').addEventListener('click', e => {
+  if (e.target === $('placeSheet')) return closePl();
+  const t = e.target.closest('[data-plx],[data-pla],[data-plp],[data-plb],[data-plk]');
+  if (!t) return;
+  if (t.dataset.plx !== undefined) { plList.splice(+t.dataset.plx, 1); return drawPl(); }
+  if (t.dataset.pla) { plA = t.dataset.pla; plP = null; return drawPl(); }
+  if (t.dataset.plp) { plP = plP === t.dataset.plp ? null : t.dataset.plp; return drawPl(); }
+  if (t.dataset.plb !== undefined) return addPl({ to: 'body', layer: plP, part: t.dataset.plb || null });
+  if (t.dataset.plk) {
+    const name = ($('plNameIn').value || '').replace(/\s+/g, ' ').trim().slice(0, 20), p = { to: plA, kind: plP, name };
+    if (!plList.some(x => placeKey(x) === placeKey(p))) addPl(p);
+    plP = null; drawPl();
+  }
+});
+$('placeSheet').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'plNameIn') { e.preventDefault(); $('placeSheet').querySelector('[data-plk]').click(); } });
+$('plSave').addEventListener('click', async () => {
+  const same = JSON.stringify(plList) === plStart;
+  if (plFor === 'form') {
+    const f = cur();
+    if (!same || f.pin) { f.places = plList.slice(); f.pin = null; f.placesReset = false; keepDraft(); drawWhere(); }
+    return closePl();
+  }
+  const id = plFor;
+  closePl();
+  if (same) return;
+  try { await S.setPlaces(id, plList); await load(); toast(plList.length ? '📍 넣을 곳을 바꿨어요.' : '구경하기에서 뺐어요. 모은 것에는 그대로 있어요.'); }
+  catch (err) { toast('바꾸지 못했어요. 다시 해 보세요. (이유: ' + why(err) + ')'); }
+});
+$('plAuto').addEventListener('click', async () => {
+  if (plFor === 'form') { const f = cur(); f.places = null; f.pin = null; if (editing) editing.placesReset = true; keepDraft(); drawWhere(); return closePl(); }
+  const id = plFor;
+  closePl();
+  try { await S.setPlaces(id, null); await load(); toast('📍 앱이 알아서 고르게 했어요.'); }
+  catch (err) { toast('바꾸지 못했어요. 다시 해 보세요. (이유: ' + why(err) + ')'); }
+});
 
 /* ==================== 모은 것 ==================== */
 let asking = null;
@@ -880,15 +1358,16 @@ function entryHtml(e) {
   return '<li class="en" data-id="' + esc(e.id) + '">' +
     '<p class="day">' + esc(dayText(e.day) || e.day) + '</p>' +
     '<p class="when">' + shortStamp(e.made) + ' 적음' + (e.edited ? ' · ' + shortStamp(e.edited) + ' 고침' : '') + '</p>' +
-    tagHtml(e) +
+    tagHtml(e) + plHtml(e) +
     (e.text ? '<p class="txt">' + r.html + '</p>' : '') +
+    (e.caution ? '<p class="caution">⚠️ <b>주의할 점</b>\n' + esc(e.caution) + '</p>' : '') +
     (ph.length ? '<ol class="shots">' + ph.map((f, i) => '<li><button type="button" class="shot" data-view="' + esc(e.id) + '" data-k="' + i + '" aria-label="' + (i + 1) + '번 사진 크게 보기">' +
       '<img alt="' + esc(f.name) + '" data-media="' + esc(f.file) + '">' + (ph.length > 1 ? '<span class="num">' + (i + 1) + '</span>' : '') + '</button></li>').join('') + '</ol>' : '') +
     vd.map(f => '<video controls playsinline preload="metadata" data-media="' + esc(f.file) + '"></video>').join('') +
     r.vids.map(v => ytBtn(v) + '<a class="ytopen" href="' + ytUrl(v.id, v.start) + '" target="_blank" rel="noopener noreferrer">↗ 유튜브에서 열기</a>' + guideHtml(e, v.id)).join('') + lostPics(e, r.vids) +
     other.map(u => '<p class="txt"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + '</a></p>').join('') +
     (hist.length ? '<details class="old"><summary>고치기 전 것 ' + hist.length + '개</summary>' + hist.map(h =>
-      '<p>' + esc(h.at) + (h.day && h.day !== e.day ? ' · 있었던 날 ' + esc(dayText(h.day)) : '') + '\n' + esc(h.text || '') +
+      '<p>' + esc(h.at) + (h.day && h.day !== e.day ? ' · 있었던 날 ' + esc(dayText(h.day)) : '') + '\n' + esc(h.text || '') + (h.caution ? '\n⚠️ ' + esc(h.caution) : '') +
       (h.files || []).map(f => '\n[' + (f.kind === 'video' ? '영상' : '사진') + '] ' + esc(f.name)).join('') + (h.links || []).map(u => '\n' + esc(u)).join('') + '</p>').join('') + '</details>' : '') +
     (asking === e.id
       ? '<div class="ask"><p>이 기록을 지울까요? 지우면 되살릴 수 없어요.' + (fs.length || S.picFiles(e).length || S.binMap(e).length ? ' 넣은 사진·영상·영상 그림도 같이 지워져요.' : '') + '</p><div class="btns"><button type="button" class="btn small del" data-yes="' + esc(e.id) + '">지우기</button><button type="button" class="btn small" data-no="1">그만두기</button></div></div>'
@@ -897,7 +1376,7 @@ function entryHtml(e) {
 }
 /* 영상 정리(지금 그 기록에 있는 영상의 것, 못 한 것은 빼고) */
 const guidesOf = e => S.guideMap(e.guides, S.vidsOf(e), false);
-const findText = e => [e.text, e.day, dayText(e.day)].concat(e.links || [], (e.files || []).map(f => f.name), (S.tagged(e) ? e.tags || [] : []).map(t => '#' + t),
+const findText = e => [e.text, e.caution || '', e.day, dayText(e.day)].concat(e.links || [], (e.files || []).map(f => f.name), (S.tagged(e) ? e.tags || [] : []).map(t => '#' + t),
   ...Object.values(guidesOf(e)).map(g => [g.title, g.sum].concat(g.tags.map(t => '#' + t), g.steps.map(x => x.t + ' ' + x.how)))).join(' ').toLowerCase();
 let TODO = new Set(), GTODO = new Set();
 const tagChips = t => '<ul class="tags" aria-label="이름표">' + t.map(x => '<li><button type="button" class="tag" data-tag="' + esc(x) + '" aria-label="이름표 ' + esc(x) + ' 붙은 것만 보기">#' + esc(x) + '</button></li>').join('') + '</ul>';
@@ -1022,6 +1501,7 @@ function drawList() {
   let html;
   $('listHead').hidden = !!did;
   $('back').hidden = !did;
+  $('back').textContent = fromList && backTo.startsWith('#look') ? '◀ 구경하기로' : '◀ 목록으로';
   if (did) {
     const e = ENTRIES.find(x => x.id === did);
     if (e && nw.delete(e.id)) newsSet(nw);
@@ -1076,9 +1556,10 @@ function playYt(b) {
 $('entries').addEventListener('click', async e => {
   const p = e.target.closest('[data-pplus],[data-pminus],[data-ppick],[data-pview]');
   if (p) return onPic(p);
-  const t = e.target.closest('[data-open],[data-more],[data-bin],[data-bview],[data-edit],[data-del],[data-yes],[data-no],[data-view],[data-yt],[data-tag],[data-follow],[data-regen],[data-script]');
+  const t = e.target.closest('[data-open],[data-more],[data-bin],[data-bview],[data-edit],[data-del],[data-yes],[data-no],[data-view],[data-yt],[data-tag],[data-follow],[data-regen],[data-script],[data-plpick]');
   if (!t) return;
-  if (t.dataset.open) { listY = window.scrollY; fromList = true; location.hash = '#list/' + encodeURIComponent(t.dataset.open); return; }
+  if (t.dataset.open) return openEntry(t.dataset.open);
+  if (t.dataset.plpick) return openPlaces(t.dataset.plpick);
   if (t.dataset.more) { shown += PAGE; drawList(); return; }
   if (t.dataset.bview) return openViewerList([{ file: t.dataset.bview, name: '뺀 그림' }], 0);
   if (t.dataset.bin) return onBin(t);
@@ -1256,6 +1737,7 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'ArrowRight') $('vNext').click();
     return;
   }
+  if (!$('placeSheet').hidden) { if (e.key === 'Escape') closePl(); return; }
   if (!$('helpSheet').hidden) { if (e.key === 'Escape') closeHelp(); return; }
   if (!$('scriptBox').hidden) { if (e.key === 'Escape') closeScript(); return; }
   if (!$('follow').hidden && e.key === 'Escape') closeFollow();
@@ -1467,7 +1949,7 @@ async function makeFile(p, tick) {   /* tick(단계 1·2, 0~1, 하는 일) */
   let draft = null;
   try {
     const d = JSON.parse(keep.get(DRAFT) || 'null'), L = d ? (Array.isArray(d.links) ? d.links : d.link ? [d.link] : []).map(String).filter(u => u.trim()) : [];
-    if (d && (d.text || L.length)) draft = { text: String(d.text || ''), links: L };
+    if (d && (d.text || L.length || d.caution)) { draft = { text: String(d.text || ''), links: L }; if (d.caution) draft.caution = String(d.caution); }
   } catch (e) {}
   /* AI 이름표는 지금 글에 맞는 것만, 영상 정리는 지금 있는 영상의 것만 내보낸다(못 한 이유는 이 휴대폰에만) */
   const out = p.entries.map(e => {
@@ -1685,6 +2167,7 @@ async function takeFile(file) {
     if (drafted) {
       fresh.text = String(d.draft.text || '').slice(0, S.MAX_TEXT);
       fresh.links = dl;
+      if (d.draft.caution && !fresh.caution) { fresh.caution = String(d.draft.caution).slice(0, 1000); fresh.cauOpen = true; }
       keepDraft();
       drawForm();
     }

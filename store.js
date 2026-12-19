@@ -12,6 +12,9 @@
      영상 주소를 빼도 그림은 지우지 않는다(자료가 사라지지 않게).
      －로 뺀 그림은 picsOut(뺀 그림 보관함)으로 옮겨 두고, '완전히 지우기'를 해야 지운다. 보관함은 이 휴대폰에만 둔다.
    자막: entries 하나에 scripts = { 영상 번호: 붙여 넣은 자막 글 }(AI가 영상을 못 볼 때 이 글로 정리한다).
+   주의할 점: entries 하나에 caution = 글(있을 때만). 글처럼 고치면 고치기 전 것이 남는다.
+   넣은 곳(구경하기): entries 하나에 places = [{ to:'body', layer, part(없으면 null) } 또는 { to:'pose'|'food', kind, name }].
+     사람이 고른 것만 저장한다. places가 없으면 화면이 글과 이름표를 보고 넣을 곳을 그때그때 고른다(빈 목록이면 구경하기에 넣지 않음).
 
    휴대폰마다 다른 점 두 가지를 피해 간다.
    1) 사진·영상을 파일(Blob) 그대로 넣지 못하는 곳이 있다(카카오톡 같은 앱 안의 브라우저 등).
@@ -100,7 +103,24 @@
     }
     return out.slice(0, 30);
   }
-  const body = e => JSON.stringify([e.text || '', e.files || [], e.links || [], e.day || '']);
+  const MAX_CAUTION = 1000;
+  const cleanCaution = v => cleanText(v).slice(0, MAX_CAUTION);
+  const body = e => JSON.stringify([e.text || '', e.files || [], e.links || [], e.day || ''].concat(e.caution ? [e.caution] : []));
+  /* 넣은 곳 다듬기(구경하기). 이름들은 화면(site.js)이 알아서 맞지 않는 것은 보여 주지 않는다 */
+  const PID = /^[a-z]{2,12}$/;
+  function placeList(v) {
+    const out = [], seen = new Set();
+    (Array.isArray(v) ? v : []).forEach(x => {
+      if (!x || typeof x !== 'object') return;
+      let o = null;
+      if (x.to === 'body' && PID.test(String(x.layer || ''))) o = { to: 'body', layer: x.layer, part: PID.test(String(x.part || '')) ? x.part : null };
+      else if ((x.to === 'pose' || x.to === 'food') && PID.test(String(x.kind || ''))) o = { to: x.to, kind: x.kind, name: one(x.name, 20) };
+      if (!o) return;
+      const k = JSON.stringify(o);
+      if (!seen.has(k) && out.length < 12) { seen.add(k); out.push(o); }
+    });
+    return out;
+  }
   /* AI 이름표: 글의 표시(글이 바뀌면 달라진다)와 이름표 다듬기 */
   function textKey(v) {
     const s = cleanText(v);
@@ -326,7 +346,7 @@
   }
 
   /* ---------- 모으기 ----------
-     d: { id(고칠 때), day, text, links, items: [{file, name, kind, blob?}] } — blob이 있는 것은 새로 넣는 파일 */
+     d: { id(고칠 때), day, text, links, caution, places(고른 곳이 있을 때만), items: [{file, name, kind, blob?}] } — blob이 있는 것은 새로 넣는 파일 */
   async function saveEntry(d) {
     const now = new Date();
     const snap = await snapshot();
@@ -335,18 +355,28 @@
     list.forEach(m => have.add(m.name));
     const e = { day: DAY.test(d.day || '') ? d.day : ymd(now), text: cleanText(d.text),
       files: fileList(d.items, have), links: linkList(d.links) };
+    const cau = cleanCaution(d.caution);
+    if (cau) e.caution = cau;
     if (!e.text && !e.files.length && !e.links.length) throw named('적은 것이 없어요', 'Empty');
     const old = d.id ? snap.entries.find(x => x.id === d.id) : null;
     let out;
     if (old) {
-      if (body(old) === body(e)) return old;
-      const hist = (old.history || []).concat([{ text: old.text, files: old.files, links: old.links, day: old.day, at: old.edited || old.made }]);
+      const pl = Array.isArray(d.places) ? placeList(d.places) : null;
+      const samePl = !pl || JSON.stringify(pl) === JSON.stringify(placeList(old.places));
+      if (body(old) === body(e) && samePl) return old;
+      if (body(old) === body(e)) { await setPlaces(old.id, pl); return Object.assign({}, old, { places: pl }); }
+      const h = { text: old.text, files: old.files, links: old.links, day: old.day, at: old.edited || old.made };
+      if (old.caution) h.caution = old.caution;
+      const hist = (old.history || []).concat([h]);
       out = Object.assign({}, old, e, { edited: stamp(now), history: hist.slice(-50) });
+      if (!e.caution) delete out.caution;
+      if (pl) out.places = pl;
       /* 영상 정리는 아직 기록에 남은 영상의 것만 둔다 */
       if (out.guides) { out.guides = guideMap(out.guides, vidsOf(out), true); if (!Object.keys(out.guides).length) delete out.guides; }
     } else {
       if (d.id) throw named('고치려던 것을 찾지 못했어요', 'NotFound');
       out = Object.assign({ id: digits(now) + '-' + hex(3), made: stamp(now), edited: '', history: [] }, e);
+      if (Array.isArray(d.places)) out.places = placeList(d.places);
     }
     await writeWith(list, t => { t.objectStore('entries').put(out); t.objectStore('unsent').put(1, 'e:' + out.id); });
     await sweep();
@@ -476,6 +506,23 @@
     return done;
   }
 
+  /* 넣은 곳 고르기(구경하기). list: 고른 곳들(빈 목록이면 구경하기에 넣지 않음), null이면 다시 앱이 고른다 */
+  async function setPlaces(id, list) {
+    let done = false;
+    await tx(['entries', 'unsent'], 'readwrite', t => {
+      const s = t.objectStore('entries');
+      s.get(String(id)).onsuccess = ev => {
+        const e = ev.target.result;
+        if (!e) return;
+        if (Array.isArray(list)) e.places = placeList(list); else delete e.places;
+        s.put(e);
+        t.objectStore('unsent').put(1, 'e:' + e.id);
+        done = true;
+      };
+    });
+    return done;
+  }
+
   /* ---------- 내보낸 파일로 되살리기(다른 휴대폰이나 다시 깐 앱으로 옮길 때) ----------
      같은 번호가 있으면 나중에 고친 쪽을 남긴다. 되살린 것은 이미 내보낸 것으로 친다 */
   function b64Buf(s) {
@@ -524,7 +571,10 @@
       const e = { id: x.id, made: x.made, edited: STAMP.test(String(x.edited || '')) ? x.edited : '', day: DAY.test(String(x.day || '')) ? x.day : x.made.slice(0, 10),
         text: cleanText(x.text), files: fileList(x.files, have), links: linkList(x.links),
         history: (Array.isArray(x.history) ? x.history : []).filter(h => h && typeof h === 'object').slice(-50)
-          .map(h => ({ text: cleanText(h.text), files: fileList(h.files, have), links: linkList(h.links), day: DAY.test(String(h.day || '')) ? h.day : '', at: STAMP.test(String(h.at || '')) ? h.at : '' })) };
+          .map(h => { const o = { text: cleanText(h.text), files: fileList(h.files, have), links: linkList(h.links), day: DAY.test(String(h.day || '')) ? h.day : '', at: STAMP.test(String(h.at || '')) ? h.at : '' }; const c = cleanCaution(h.caution); if (c) o.caution = c; return o; }) };
+      const cau = cleanCaution(x.caution);
+      if (cau) e.caution = cau;
+      if (Array.isArray(x.places)) e.places = placeList(x.places);
       if (!e.text && !e.files.length && !e.links.length) continue;
       /* AI 이름표: 그 글에 맞는 것만 옮긴다 */
       if (TAGOF.test(String(x.tagOf || '')) && x.tagOf === textKey(e.text)) { e.tags = tagList(x.tags); e.tagOf = x.tagOf; }
@@ -544,6 +594,8 @@
           let o = null;
           /* 같은 것인데 이쪽에만 이름표가 없으면 이름표만 받는다 */
           if (sameAll && tagged(e) && !tagged(old)) { o = Object.assign({}, old, { tags: e.tags, tagOf: e.tagOf }); delete o.tagErr; }
+          /* 이쪽에서 넣을 곳을 고르지 않았으면 그쪽에서 고른 곳을 받는다 */
+          if (e.places && !Array.isArray(old.places)) o = Object.assign(o || Object.assign({}, old), { places: e.places });
           /* 이쪽에 없는 영상 정리(또는 못 했던 것)는 받는다 */
           const og = guideMap(old.guides, vidsOf(old), true), ov = vidsOf(old);
           let more = false;
@@ -562,6 +614,7 @@
         const uP = picUnion(inP, picMap(old.pics, null, false)), uS = Object.assign({}, scriptMap(old.scripts), inS);
         if (Object.keys(uP).length) e.pics = uP;
         if (Object.keys(uS).length) e.scripts = uS;
+        if (!e.places && Array.isArray(old.places)) e.places = placeList(old.places);   /* 이 휴대폰에서 고른 넣을 곳은 남긴다 */
         const ob = binMap(Object.assign({}, old, { pics: e.pics }));   /* 이 휴대폰의 뺀 그림 보관함은 그대로 둔다 */
         if (ob.length) e.picsOut = ob;
       }
@@ -576,5 +629,6 @@
 
   G.STORE = { MEDIA_TYPES, MAX_MEDIA, MAX_TEXT, mediaType, extOf, bufOf, newMediaName, pad, ymd, hm, stamp, usedBy,
     saveEntry, deleteEntry, getMedia, overview, markSent, restore, textKey, tagList, tagged, setTags,
-    ytId, vidsOf, guideOne, guideMap, guideKeys, setGuide, picMap, picFiles, editPics, binMap, binPic, scriptMap, setScript, MAX_PICS, MAX_SCRIPT };
+    ytId, vidsOf, guideOne, guideMap, guideKeys, setGuide, picMap, picFiles, editPics, binMap, binPic, scriptMap, setScript, MAX_PICS, MAX_SCRIPT,
+    placeList, setPlaces, MAX_CAUTION };
 })(self);
