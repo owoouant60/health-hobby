@@ -56,7 +56,7 @@
     if (r.ok && d) return d;
     const er = d || {}, msg = er.msg || ('AI 서버가 답을 못 했어요. (' + r.status + ')');
     if (er.error === 'ai') throw fail(er.kind === 'stop' || er.kind === 'skip' ? er.kind : 'later', msg, { detail: er.detail || '' });
-    if (er.error === 'limit') throw fail('limit', msg, { what: er.what });
+    if (er.error === 'limit') throw fail('limit', msg, { what: er.what, zero: !!er.zero });
     if (r.status === 403 && /^(none|wait|no)$/.test(er.error || '')) throw fail('perm', msg, { st: er.error });
     if (r.status === 429 || r.status >= 500) throw fail('later', msg, { error: er.error });
     throw fail('stop', msg, { error: er.error, status: r.status });
@@ -69,6 +69,7 @@
     owner: (code, name) => call('/owner', { code, name }),
     list: () => call('/admin/list'),
     set: (id, act) => call('/admin/set', { id, do: act }),
+    lim: (id, t, g) => call('/admin/set', { id, do: 'lim', t, g }),   /* 기기마다 하루 한도(null이면 기본값) */
     tags: (text, known) => call('/tags', { text, known }, 60000),
     guide: (vid, script) => script ? call('/guide', { vid, script }, 180000) : call('/guide', { vid }, 300000)   /* 영상은 보는 데 몇 분 걸릴 수 있다 */
   };
